@@ -17,6 +17,8 @@ FAST.forEach((t,i)=>{const w=`fast #${i+1}`;once(t[0],w);if(t.length!==5||new Se
 BLUFF.forEach((t,i)=>{const w=`bluff #${i+1}`;once(t[0],w);txt(t[1],45,w);if(!t[0].includes('____')||t[2].length!==3)bad.push(w+': needs ____ and 3 bluffs')});
 PROMPTS.forEach((t,i)=>{once(t,`prompt #${i+1}`);if(!t.includes('____'))bad.push(`prompt #${i+1}: needs ____`)});
 ANSWERS.forEach((t,i)=>{once(t,`answer #${i+1}`);txt(t,90,`answer #${i+1}`)});
+// cards pair up at random with sex jokes, so nothing in the adult deck may mention kids
+[...PROMPTS,...ANSWERS].forEach(t=>{if(/\b(kids?|child(ren)?|toddler|bab(y|ies)|teen\w*|daughter|school\w*|nursery|playground)\b/i.test(t))bad.push('adult deck mentions kids: '+t)});
 if(bad.length){console.error(bad.join('\n'));process.exit(1)}
 const data=Object.entries({CATS,Q,TOP,FAST,BLUFF,PROMPTS,ANSWERS}).map(([k,v])=>`const ${k}=${Array.isArray(v)?'[\n'+v.map(r=>JSON.stringify(r)).join(',\n')+'\n]':JSON.stringify(v)};`).join('\n').replace(/</g,'\\u003c');
 const join=claude?JSON.stringify(args.find(a=>/^https?:/.test(a))||'https://claude.ai'):"location.origin+'/'";

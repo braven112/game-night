@@ -9,7 +9,7 @@ Party games for the TV. The TV shows the game; everyone scans a code and plays f
 | Top Answers: guess the most popular answers | `src/games/3-top.js` |
 | Fastest Finger: multiple choice against the clock | `src/games/4-fast.js` |
 | Big Bluff: write a fake, spot the truth | `src/games/5-bluff.js` |
-| Worst Answer Wins: fill in the blank, a judge picks | `src/games/6-worst.js` |
+| Worst Answer Wins (adults only): fill in the blank, a judge picks | `src/games/6-worst.js` |
 
 ## How it fits together
 

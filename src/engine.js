@@ -47,6 +47,8 @@ const txt=(t,c)=>({t,c}),btns=(b,cls)=>({b,cls}),B=(a,l,k,v)=>({a,l,k,v});
 function start(id){const g=GAMES[id];
   G.players.forEach(p=>{p.in=p.phone||!!g.noPhone;p.score=0});
   G.game=id;G.pick='';G.screen='game';G.undo=null;G.s={};bump();sfx('go');g.start(g.o())}
+/* adults-only games won't start while anyone is set to Kids or Teens */
+const tooYoung=g=>g.adult?G.players.filter(p=>p.phone&&p.lv<3).map(p=>p.name):[];
 const canPlay=g=>G.players.filter(p=>p.phone||g.noPhone).length>=g.min&&G.players.some(p=>p.phone);
 
 /* ---- messages from phones ---- */
@@ -76,10 +78,12 @@ function hostAct(p,m){
   else if(m.a==='!opt'&&g){const[o,v]=m.v,d=(g.opts||[]).find(x=>x.id===o);if(d&&d.v.some(x=>x[0]===v))G.opts[g.id+'.'+o]=v}
   else if(m.a==='!cat'&&CATS[m.v]){G.offCats=G.offCats.includes(m.v)?G.offCats.filter(c=>c!==m.v):[...G.offCats,m.v];store.set('gn-offcats',G.offCats)}
   else if(m.a==='!allcats'){G.offCats=m.v?[]:Object.keys(CATS);store.set('gn-offcats',G.offCats)}
-  else if(m.a==='!start'&&g&&G.screen!=='game'&&canPlay(g)&&!(g.cats&&G.offCats.length>Object.keys(CATS).length-(g.minCats||1)))start(G.pick);
-  else if(m.a==='!again'&&G.screen==='over'&&canPlay(GAMES[G.game]))start(G.game);
+  else if(m.a==='!start'&&g&&G.screen!=='game'&&canPlay(g)&&!tooYoung(g).length&&!(g.cats&&G.offCats.length>Object.keys(CATS).length-(g.minCats||1)))start(G.pick);
+  else if(m.a==='!again'&&G.screen==='over'&&canPlay(GAMES[G.game])&&!tooYoung(GAMES[G.game]).length)start(G.game);
   else if(m.a==='!lobby'){G.screen='lobby';G.pick='';G.game=null;G.s=null;G.undo=null;bump()}
   else if(m.a==='!add'&&G.screen!=='game'&&G.players.length<12){const name=String(m.v||'').trim().slice(0,16);if(name)addPlayer(NET.hex(),name,3,false)}
+  else if(m.a==='!house'){const t=String(m.v||'').replace(/\s+/g,' ').trim().slice(0,80),n=store.get('gn-house',[]);if(t&&n.length<60&&!n.includes(t))store.set('gn-house',[...n,t])}
+  else if(m.a==='!unhouse')store.set('gn-house',store.get('gn-house',[]).filter((_,i)=>i!==m.v));
   else if(m.a==='!lv'){const t=by(m.v);if(t&&!t.phone)t.lv=t.lv%3+1}
   else if(m.a==='!kick'&&m.v!==G.host)drop(m.v);
   else if(m.a==='!makehost'&&by(m.v)?.phone)G.host=m.v;
@@ -112,7 +116,10 @@ function padFor(p){
     const g=GAMES[G.pick],o=g.o(),bad=g.cats&&Object.keys(CATS).length-G.offCats.length<(g.minCats||1);
     b.push(txt(g.name,'big'),txt(g.how,'mut'));
     (g.opts||[]).forEach(d=>b.push(txt(d.l,'h'),btns(d.v.map(([v,l])=>({a:'!opt',l,v:[d.id,v],k:o[d.id]===v?'on':'tog'})),'wrapb')));
-    b.push(btns([B('!start',canPlay(g)?(bad?`Pick ${g.minCats||1}+ categories`:'Start the game'):`Needs ${g.min} players`,'good'),B('!pick','Back','ghost','')],'col'));
+    const kids=tooYoung(g);if(kids.length)b.push(txt(`This one is for adults only. ${kids.join(' and ')} ${kids.length>1?'are':'is'} set to Kids or Teens, so it can't start.`,'warn'));
+    else if(g.adult)b.push(txt('Sex, swearing, politics and very bad taste. Everyone playing or watching should be 18 or older.','warn'));
+    b.push(btns([B('!start',canPlay(g)?g.adult?(kids.length?'Adults only':"We're all 18 or older. Start"):(bad?`Pick ${g.minCats||1}+ categories`:'Start the game'):`Needs ${g.min} players`,'good'),B('!pick','Back','ghost','')],'col'));
+    if(g.setup)b.push(...g.setup());
     if(g.cats)b.push(txt('Categories','h'),btns(Object.entries(CATS).map(([v,l])=>({a:'!cat',l,v,k:G.offCats.includes(v)?'tog':'on'})),'wrapb'),btns([B('!allcats','All on','ghost',1),B('!allcats','All off','ghost',0)],'wrapb'));
   }
   if(host&&G.screen!=='game')b.push({more:'Players',blocks:[
