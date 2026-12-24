@@ -146,8 +146,8 @@ function draws(){
   if(G.fx){play(G.fx);G.fx=null}
   const{fx,...keep}=G;store.set('gn-live',{at:Date.now(),G:keep});
 }
-/* a TV can't scroll: shrink until everything fits */
-function fit(){const w=$('#tv');w.style.zoom='';let z=1;for(let i=0;i<14;i++){const h=w.scrollHeight*z;if(h<=innerHeight+2)break;z*=Math.min(.97,Math.sqrt(innerHeight/h));w.style.zoom=z}}
+/* a TV can't scroll: make short screens bigger and shrink long ones until they fit */
+function fit(){const w=$('#tv');let z=G.screen==='game'?1.4:1;for(let i=0;i<16;i++){w.style.zoom=z;const h=w.scrollHeight*z;if(h<=innerHeight+2)break;z*=Math.min(.97,Math.sqrt(innerHeight/h))}}
 let ac=null;
 function play(k){try{ac=ac||new AudioContext();ac.resume();const t0=ac.currentTime+.02,n=(f,t,d,ty='triangle',v=.2)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t0+t);g.gain.exponentialRampToValueAtTime(.0008,t0+t+d);o.connect(g).connect(ac.destination);o.start(t0+t);o.stop(t0+t+d+.03)};
   ({ok(){n(659,0,.14);n(988,.12,.28)},miss(){n(196,0,.4,'sawtooth',.12);n(185,0,.4,'sawtooth',.1)},buzz(){n(440,0,.12,'square',.09);n(554,.08,.2,'square',.09)},join(){n(523,0,.1);n(784,.09,.16)},go(){[392,523,659].forEach((f,i)=>n(f,i*.1,.2))},show(){n(740,0,.25)},win(){[523,659,784,1047].forEach((f,i)=>n(f,i*.13,.35))}})[k]?.()}catch(e){}}
