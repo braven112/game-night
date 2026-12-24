@@ -71,3 +71,31 @@ input{width:100%;min-height:54px;border-radius:12px;border:2px solid #ffffff55;b
 .buzz{height:44dvh;min-height:220px;border:0;border-radius:28px;background:var(--sun);color:#2a1730;font:400 52px/1 "Titan One",sans-serif;box-shadow:inset 0 -14px 0 #0000002b;touch-action:manipulation;user-select:none}.buzz:disabled{background:#ffffff24;color:var(--mut);font-size:34px;box-shadow:none}
 details{border-top:1px solid var(--line);padding-top:6px;display:grid;gap:10px}summary{min-height:44px;display:flex;align-items:center;font-weight:800;color:var(--mut);cursor:pointer}details>*{margin-bottom:10px}
 #phone footer{padding:8px 18px 24px}.lnk{background:none;border:0;color:var(--mut);min-height:44px;text-decoration:underline;padding:0}
+
+/* ---- the TV page on a tall screen (someone opened /tv on a phone): one column, and it scrolls ---- */
+.onphone{display:none}
+@media (max-aspect-ratio:1/1){
+.tvmode{overflow:auto;height:auto;min-height:100dvh;cursor:auto}.tvmode:has(.lobby){background:var(--bg)}
+#tv{padding:18px 16px 40px;font-size:17px}
+.onphone{display:block;margin-bottom:18px;padding:14px 16px;border-radius:12px;background:var(--sun);color:#2a1730;font-weight:800;text-decoration:none}.onphone u{font-weight:900}
+.lobby{display:block;height:auto}
+.join{border-radius:16px;padding:20px;display:grid;justify-items:center;margin-bottom:26px}.join h1{font-size:32px;margin:0 0 14px}.join .qr{width:min(56vw,230px)}.join p{font-size:16px;margin-top:12px}.join .code{font-size:52px;margin-top:10px}
+.shelf{gap:20px}.boxes{grid-template-columns:1fr;gap:10px}
+.gbox{height:auto;display:grid;grid-template-columns:62px 1fr;column-gap:16px;align-items:center;border-radius:12px;padding:12px 16px;box-shadow:none}.gbox svg{grid-row:1/3;height:48px;margin:0}.gbox h2{font-size:20px;margin:0;align-self:end}.gbox p{font-size:15px;margin:2px 0 0;align-self:start}.gbox.sel{transform:none;outline-width:3px}
+.crew{font-size:16px}
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:8px;margin-bottom:18px}.score{border-top-width:4px;border-radius:8px;padding:7px 10px}.score span{font-size:14px}.score b{font-size:22px}.score i{font-size:12px;margin-top:8px}
+.head{flex-wrap:wrap;gap:4px 14px;margin:0 0 14px}
+.icard{border-radius:10px;padding:14px 18px 22px;transform:none}.meta{font-size:14px;padding-bottom:8px;border-width:2px}.icard .q{font-size:25px;margin-top:16px}.ans{margin-top:16px;padding-top:14px}.ans b{font-size:26px}
+.res{border-radius:10px;margin-top:16px;font-size:18px}.bar{height:8px;margin-top:18px}
+.board{gap:5px}.board h3{font:800 12px/1.15 Nunito,sans-serif;padding:4px 0;overflow-wrap:anywhere;hyphens:auto}.board b,.board i{height:52px;border-radius:7px}.board b{font-size:18px}
+.slab{padding:40px 0}.slab h1{font-size:36px}.marks{grid-template-columns:1fr;gap:8px}.marks div{padding:9px 12px;border-radius:8px;border-width:5px}
+.ask{font-size:27px;margin:6px 0 18px}
+.top{display:block}.top div{height:auto;min-height:52px;padding:8px 14px;border-radius:8px;margin-bottom:7px;font-size:17px}
+.guesses span{border-width:4px;border-radius:6px}
+.four,.lies,.worst{grid-template-columns:1fr;gap:10px}.four div{min-height:70px;border-radius:10px;padding:12px 16px;font-size:19px;outline-width:1px}.four span{font-size:14px}.four .yes,.lies .yes{outline-width:4px!important}
+.lies>div{min-height:0;border-radius:10px;padding:13px 16px}.lies em,.who{font-size:14px}
+.pc{min-height:170px;border-radius:12px;padding:20px;font-size:24px;border-width:1px}.cards{grid-template-columns:1fr 1fr;gap:10px}.cards div{border-radius:10px;padding:14px;min-height:96px}.cards em{font-size:13px}
+.over{padding-top:24px;gap:16px}.over h1{font-size:40px}.over ol{width:100%;gap:8px}.over li{border-width:6px;border-radius:9px;padding:9px 14px}.small{font-size:15px}
+}
+/* small or crowded phones */
+@media (max-width:380px){#phone main,#door,#who{padding:16px 14px;gap:12px}.big{font-size:25px}#phone .q{font-size:19px}.b.game{font-size:19px;padding:12px 15px}.buzz{font-size:44px}}

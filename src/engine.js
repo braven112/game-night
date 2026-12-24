@@ -127,7 +127,7 @@ function sendPad(id,pad){const j=JSON.stringify(pad);if(sent[id]===j)return;sent
 /* ---- drawing ---- */
 function lobbyTV(){
   const url=JOIN.replace(/^https?:\/\//,'').replace(/\/$/,'');
-  return `<div class="lobby"><section class="join"><h1>Game Night</h1><div class="qr">${qr(JOIN+'#'+G.code)}</div><p>Scan with your phone${CLAUDE_COPY?'':`, or go to<br><b>${esc(url)}</b>`}</p><p class="code">${G.code}</p></section>
+  return `${CLAUDE_COPY?'':'<a class="onphone" href="/">This is the TV screen. Playing on this phone? <u>Join with the code instead</u></a>'}<div class="lobby"><section class="join"><h1>Game Night</h1><div class="qr">${qr(JOIN+'#'+G.code)}</div><p>Scan with your phone${CLAUDE_COPY?'':`, or go to<br><b>${esc(url)}</b>`}</p><p class="code">${G.code}</p></section>
   <section class="shelf"><div class="boxes">${Object.values(GAMES).map(g=>`<div class="gbox${G.pick===g.id?' sel':G.pick?' dim':''}" style="--b:${g.box}">${g.art}<h2>${esc(g.name)}</h2><p>${esc(g.tag)}</p></div>`).join('')}</div>
   <div class="crew">${G.players.length?G.players.map(p=>`<span style="--c:${p.color}">${esc(p.name)}${p.wins?` <b>${p.wins} win${p.wins>1?'s':''}</b>`:''}${p.id===G.host?' <i>host</i>':''}</span>`).join(''):'<em>Waiting for the first phone. Whoever joins first is the host.</em>'}</div></section></div>`;
 }
@@ -147,7 +147,7 @@ function draws(){
   const{fx,...keep}=G;store.set('gn-live',{at:Date.now(),G:keep});
 }
 /* a TV can't scroll: make short screens bigger and shrink long ones until they fit */
-function fit(){const w=$('#tv');let z=G.screen==='game'?1.4:1;for(let i=0;i<16;i++){w.style.zoom=z;const h=w.scrollHeight*z;if(h<=innerHeight+2)break;z*=Math.min(.97,Math.sqrt(innerHeight/h))}}
+function fit(){const w=$('#tv');if(innerWidth<innerHeight){w.style.zoom='';return}let z=G.screen==='game'?1.4:1;for(let i=0;i<16;i++){w.style.zoom=z;const h=w.scrollHeight*z;if(h<=innerHeight+2)break;z*=Math.min(.97,Math.sqrt(innerHeight/h))}}
 let ac=null;
 function play(k){try{ac=ac||new AudioContext();ac.resume();const t0=ac.currentTime+.02,n=(f,t,d,ty='triangle',v=.2)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t0+t);g.gain.exponentialRampToValueAtTime(.0008,t0+t+d);o.connect(g).connect(ac.destination);o.start(t0+t);o.stop(t0+t+d+.03)};
   ({ok(){n(659,0,.14);n(988,.12,.28)},miss(){n(196,0,.4,'sawtooth',.12);n(185,0,.4,'sawtooth',.1)},buzz(){n(440,0,.12,'square',.09);n(554,.08,.2,'square',.09)},join(){n(523,0,.1);n(784,.09,.16)},go(){[392,523,659].forEach((f,i)=>n(f,i*.1,.2))},show(){n(740,0,.25)},win(){[523,659,784,1047].forEach((f,i)=>n(f,i*.13,.35))}})[k]?.()}catch(e){}}
