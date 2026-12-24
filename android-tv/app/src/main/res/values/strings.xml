@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Game Night</string>
+    <string name="exit_title">Leave the game?</string>
+    <string name="exit_stay">Keep playing</string>
+    <string name="exit_leave">Leave</string>
+    <string name="offline_title">Can\'t reach the game</string>
+    <string name="offline_body">Check the TV\'s internet connection, then press OK to try again.</string>
+</resources>

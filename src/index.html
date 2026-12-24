@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Night</title>
+<!--claude:<meta name="claude:search" content="Game Night, a set of party games for a TV with every phone as a controller. The big screen shows a shelf of six games and a join code; players scan it to buzz in, type answers and vote. Includes trivia, a buzzer board like a TV quiz show, top answers, multiple choice, bluffing and fill-in-the-blank cards. Dark plum room with bright game boxes.">-->
+<!--web:<meta name="description" content="Party games for your TV. Scan the code and your phone is the controller."><link rel="icon" href="/icon-512.png"><link rel="apple-touch-icon" href="/icon-512.png"><meta name="theme-color" content="#2a1730">-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<div id="tv"></div>
+<div id="phone"></div>
+<p id="neterr" role="status" hidden></p>
+<!--web:<script src="/qrcode.js"></script>--><!--claude:<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>-->
+<script>
+{
+/*APP*/
+const h=location.hash.slice(1);
+if(h==='tv'||/^\/tv\/?$/.test(location.pathname))runTV();else runPhone(/^[a-z]{4}$/i.test(h)?h.toUpperCase():'');
+}
+</script>
+</body>
+</html>

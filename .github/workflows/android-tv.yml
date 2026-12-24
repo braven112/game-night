@@ -1,0 +1,87 @@
+name: Google TV app
+
+# Builds the Google TV app in android-tv/: a debug APK to try on a TV and, once
+# the TV_KEYSTORE_* secrets exist, a signed bundle for Google Play. The app only
+# opens the website, so new games and questions don't need a new build.
+
+on:
+  pull_request:
+    paths:
+      - 'android-tv/**'
+      - '.github/workflows/android-tv.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'android-tv/**'
+      - '.github/workflows/android-tv.yml'
+  workflow_dispatch:
+    inputs:
+      start_url:
+        description: 'Page the TV opens (blank = the app default)'
+        required: false
+        default: ''
+
+concurrency:
+  group: android-tv-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-tv
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Restore upload key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.TV_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "TV_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+            echo "HAS_UPLOAD_KEY=true" >> "$GITHUB_ENV"
+          else
+            echo "::notice::No upload key secret; building the debug APK only."
+          fi
+
+      - name: Build
+        env:
+          TV_KEYSTORE_PASSWORD: ${{ secrets.TV_KEYSTORE_PASSWORD }}
+          TV_KEY_ALIAS: ${{ secrets.TV_KEY_ALIAS }}
+          TV_KEY_PASSWORD: ${{ secrets.TV_KEY_PASSWORD }}
+          START_URL: ${{ inputs.start_url }}
+        run: |
+          chmod +x gradlew
+          # Play and Amazon both reject a repeated versionCode, so every run
+          # gets a new one.
+          ARGS="-PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}"
+          if [ -n "$START_URL" ]; then ARGS="$ARGS -PstartUrl=$START_URL"; fi
+          TASKS="assembleDebug"
+          if [ "$HAS_UPLOAD_KEY" = "true" ]; then TASKS="$TASKS bundleRelease"; fi
+          ./gradlew --no-daemon $ARGS $TASKS
+
+      - name: Upload debug APK (sideload)
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-night-tv-debug-apk
+          path: android-tv/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload release bundle (Play Console)
+        if: env.HAS_UPLOAD_KEY == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-night-tv-release-aab
+          path: android-tv/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error

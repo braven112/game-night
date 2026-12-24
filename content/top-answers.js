@@ -1,0 +1,25 @@
+// [prompt, [[answer, other wordings...], ... best first]]. Rankings are our best guess, not a real survey.
+const TOP=[
+["Name something people forget to pack for a trip",[["Phone charger","charger","cord"],["Toothbrush","toothpaste"],["Socks","underwear"],["Medicine","pills","medication"],["Sunglasses","glasses"],["Pajamas","pjs"]]],
+["Name something you find at every Christmas market",[["Mulled wine","hot wine","gluhwein","svarak"],["Ornaments","decorations"],["Gingerbread","cookies"],["Sausages","hot dogs","bratwurst"],["Lights","christmas lights"],["Hot chocolate","cocoa"]]],
+["Name a reason a kid gives for not doing homework",[["Forgot it","i forgot","left it at school"],["The dog ate it","dog"],["Too tired","tired"],["Didn't understand it","too hard","confusing"],["No time","too busy","busy"],["The internet was down","wifi","computer broke"]]],
+["Name a food that's hard to eat politely",[["Ribs","wings","chicken wings"],["Spaghetti","pasta","noodles"],["Tacos"],["Corn on the cob","corn"],["Burger","hamburger"],["Lobster","crab"]]],
+["Name something people do during halftime",[["Get food","eat","snacks"],["Go to the bathroom","bathroom","pee"],["Watch the show","halftime show"],["Get a drink","beer","drink"],["Check their phone","phone"],["Check fantasy scores","fantasy football","fantasy"]]],
+["Name something you'd grab if the power went out",[["Flashlight","torch"],["Phone"],["Candles","candle"],["Blanket"],["Batteries"],["Matches","lighter"]]],
+["Name something that always goes missing at home",[["Keys","car keys"],["Remote","tv remote"],["Socks","sock"],["Phone"],["Pens","pen"],["Glasses","sunglasses"]]],
+["Name something people complain about on a plane",[["Legroom","small seats","seats"],["Crying babies","baby","kids"],["Delays","delay"],["The food","food"],["The person reclining","reclining seats","recline"],["The bathroom","toilet"]]],
+["Name a pizza topping",[["Pepperoni"],["Mushrooms","mushroom"],["Sausage"],["Cheese","extra cheese"],["Pineapple"],["Olives","olive"]]],
+["Name something a teenager says they need",[["Phone","new phone"],["Money","cash"],["Sleep"],["A car","car"],["Privacy","space"],["New clothes","clothes","shoes"]]],
+["Name an animal people are afraid of",[["Snake","snakes"],["Spider","spiders"],["Shark","sharks"],["Bear","bears"],["Rat","mouse","mice","rats"],["Bat","bats"]]],
+["Name something people do when they can't sleep",[["Scroll their phone","phone","go on phone"],["Read","read a book","book"],["Watch TV","tv","watch a show"],["Count sheep","sheep"],["Get a snack","eat"],["Drink warm milk","warm milk","milk","tea"]]],
+["Name something you'd see at a Super Bowl party",[["Chips and dip","chips","guacamole","dip"],["Wings","chicken wings"],["Beer","drinks"],["A big TV","tv"],["Jerseys","jersey"],["Pizza"]]],
+["Name something from the 90s people miss",[["Blockbuster","video stores","renting movies"],["The music","music","grunge"],["Cartoons","saturday morning cartoons","nickelodeon"],["No smartphones","no phones","no social media"],["The TV shows","tv shows","friends","seinfeld"],["Nintendo 64","n64","video games"]]],
+["Name something you do before guests arrive",[["Clean","vacuum","tidy up"],["Cook","make food"],["Shower","get dressed"],["Hide the mess","hide things"],["Light a candle","candle"],["Buy drinks","get drinks","go to the store"]]],
+["Name something that's better cold",[["Beer"],["Ice cream"],["Soda","pop","coke"],["Water"],["Pizza","leftover pizza"],["Watermelon","fruit"]]],
+["Name a chore everyone tries to avoid",[["Dishes","washing dishes"],["Cleaning the toilet","toilet","bathroom","cleaning the bathroom"],["Laundry","folding laundry"],["Taking out the trash","trash","garbage"],["Vacuuming","vacuum"],["Mowing the lawn","mowing","yard work"]]],
+["Name something tourists always do",[["Take photos","pictures","selfies"],["Buy souvenirs","souvenirs"],["Get lost"],["Block the sidewalk","walk slowly","stop in the way"],["Eat out","eat"],["Take a tour","tour","tour bus"]]],
+["Name something people lie about",[["Their age","age"],["Their weight","weight"],["Money","income","salary"],["Being busy","busy"],["Being on their way","on my way","why they're late"],["Reading the terms","terms and conditions"]]],
+["Name something Santa probably complains about",[["His back","back pain","heavy bag"],["Cookies again","cookies","too many cookies"],["Chimneys","small chimneys","chimney"],["The cold","cold","weather"],["The reindeer","reindeer"],["Working nights","one night","long hours"]]],
+["Name a sport that's harder than it looks",[["Golf"],["Curling"],["Bowling"],["Baseball"],["Ice skating","figure skating","skating"],["Pickleball","tennis"]]],
+["Name something in every junk drawer",[["Batteries"],["Pens","pen"],["Tape"],["Scissors"],["Rubber bands","rubber band"],["Old keys","keys"]]]
+];
