@@ -20,7 +20,8 @@ Party games for the TV. The TV shows the game; everyone scans a code and plays f
 
 ## Add questions, cards or a category
 
-Edit or add files in `content/`. For a new trivia category, add a file to `content/bank/`:
+Edit or add files in `content/`. Worst Answer Wins keeps its cards in `worst-answer.js` and its two-blank, story and
+finale rounds in `worst-rounds.js`. For a new trivia category, add a file to `content/bank/`:
 
 ```js
 const CATS={space:'Space'};

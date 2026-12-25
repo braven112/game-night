@@ -31,7 +31,7 @@ const bank=()=>{const h=hiddenQ(),off=new Set(G.offCats);return Q.filter(q=>!h.h
 function pickJudge(ex,prefer=[]){const c=phones().filter(p=>p.id!==ex);for(const id of prefer)if(c.some(p=>p.id===id))return id;
   if(!c.length)return phones()[0]?.id;if(c.some(p=>p.id===G.host))return G.host;return c[0].id}
 function over(title,sub,rows){const r=(rows||P().slice().sort((a,b)=>b.score-a.score)).map(p=>({id:p.id,n:p.name,s:p.score}));
-  const w=rows?r.slice(0,1):r.filter(x=>x.s===r[0].s);if(r.length>1)w.forEach(x=>{const p=by(x.id);if(p)p.wins++});
+  const w=rows&&!rows.ties?r.slice(0,1):r.filter(x=>x.s===r[0].s);if(r.length>1)w.forEach(x=>{const p=by(x.id);if(p)p.wins++});
   bump();G.undo=null;G.screen='over';G.end={title:title||(w.length>1?`${w.map(x=>x.n).join(' and ')} tie!`:`${w[0].n} wins!`),sub:sub||'',r};sfx('win')}
 
 /* ---- pieces of the TV screen ---- */
