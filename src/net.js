@@ -1,4 +1,5 @@
 /* ---- network: the TV and phones pass notes through /api/room (or Claude's room, in the Claude copy) ---- */
+const SOLO=/^#solo$/i.test(location.hash); // one phone is both the TV and a controller. No room code has an O, so it can't clash
 const NET=(()=>{
   let skew=0;
   const now=()=>Date.now()+skew;
@@ -51,5 +52,12 @@ const NET=(()=>{
       return {send:m=>r.emit('msg',{from:key,m})};
     }
   };
-  return {...(CLAUDE_COPY?inClaude:web),now,hex};
+  // one-phone mode: the TV and the controller are the same page, so nothing leaves it
+  const pads={};let toTV,mine;
+  const solo={
+    async tv({onMsg}){toTV=onMsg;return {pad(id,n,pad){pads[id]=pad;if(mine?.key===id)mine.onPad(pad)},pace(){}}},
+    async phone({key,onPad,onTv}){mine={key,onPad};onTv(true);onPad(pads[key]||null);
+      return {async send(m){await null;try{toTV(key,m)}catch(e){setTimeout(()=>{throw e})}}}}
+  };
+  return {...(SOLO?solo:CLAUDE_COPY?inClaude:web),now,hex};
 })();

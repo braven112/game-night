@@ -1,14 +1,14 @@
 /* ---- the phone: draws whatever buttons the TV sends ---- */
 async function runPhone(code){
-  document.body.className='phonemode';$('#tv').remove();
+  if(!SOLO){document.body.className='phonemode';$('#tv').remove()}
   const box=$('#phone'),key=store.get('gn-me',null)||NET.hex();store.set('gn-me',key);
   const me=store.get('gn-name',{name:'',lv:3});
   let net=null,pad=undefined,shown='',moreOpen={},off=false;
   const say=t=>{const n=$('#neterr');n.textContent=t||'';n.hidden=!t};
   function door(msg){
-    box.innerHTML=`<form id="door"><h1>Game Night</h1><p>${msg||'Enter the code on the TV.'}</p><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" aria-label="Code on the TV"><button class="b good">Join</button><p class="mut">No TV yet?</p><button type="button" class="b ghost" id="beTV">Use this screen as the TV</button></form>`;
+    box.innerHTML=`<form id="door"><h1>Game Night</h1><p>${msg||'Enter the code on the TV.'}</p><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" aria-label="Code on the TV"><button class="b good">Join</button><p class="mut">No TV yet?</p><button type="button" class="b ghost" id="beSolo">Play on just this phone<small>TV and controller together, with computer players</small></button><button type="button" class="b ghost" id="beTV">Use this screen as the TV</button></form>`;
     $('#code').value=code||'';$('#door').onsubmit=e=>{e.preventDefault();code=$('#code').value.toUpperCase().replace(/[^A-Z]/g,'');if(code.length===4)connect()};
-    $('#beTV').onclick=()=>{location.hash='tv';location.reload()};
+    $('#beTV').onclick=()=>{location.hash='tv'};$('#beSolo').onclick=()=>{location.hash='solo'};
   }
   function nameForm(){
     box.innerHTML=`<form id="who"><h1>Who's playing?</h1><input id="nm" maxlength="16" placeholder="Your name or team" aria-label="Your name or team" autocomplete="off"><p class="h">Your question level</p><div class="wrapb">${[1,2,3].map(l=>`<button type="button" class="b ${me.lv===l?'on':'tog'}" data-l="${l}">${LV[l]}</button>`).join('')}</div><button class="b good">Join the game</button></form>`;
@@ -48,7 +48,7 @@ async function runPhone(code){
       net=await NET.phone({code,key,
         onPad(p){const first=pad===undefined;pad=p;if(p){if(!editing)draw();else if(p.name===me.name&&p.lv===me.lv){editing=false;draw()}}else if(first||!$('#who')){shown='';nameForm()}},
         onTv(on,e){if(e?.code==='no_room'){pad=undefined;door('That TV has gone. Enter the new code.');return}if(!on!==off){off=!on;say(off?(e?'Reconnecting…':"The TV isn't responding. Is Game Night still open on it?"):'')}}});
-      if(!CLAUDE_COPY)try{history.replaceState(null,'','#'+code)}catch(e){}
+      if(!CLAUDE_COPY&&!SOLO)try{history.replaceState(null,'','#'+code)}catch(e){}
       setInterval(()=>{if(pad&&!document.hidden)net.send({a:'hi'}).catch(()=>{})},20000);
       const lock=()=>navigator.wakeLock?.request('screen').catch(()=>{});lock();document.addEventListener('visibilitychange',()=>document.hidden||lock());
     }catch(e){door(e.code==='no_room'?'No TV is showing that code. Check it and try again.':e.code==='not_set_up'?"This site isn't finished yet: it still needs its Redis database.":e.code==='no_claude'?'Sign in to Claude, then try again.':"Couldn't connect. Try again.")}
