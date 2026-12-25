@@ -18,6 +18,13 @@ Party games for the TV. The TV shows the game; everyone scans a code and plays f
 - `api/room.js` passes notes between them through Redis. `src/net.js` is the page's side of that.
 - `android-tv/` is the Google TV app: a full-screen shell around `/tv`. Site changes reach it with no app update.
 
+## Try it on one phone
+
+Open the site and choose "Play on just this phone" (or go to `/#solo`). The TV is the top half and your controller is
+the bottom half, with two computer players so every game can start. It runs entirely on the phone, without Redis.
+The computer players (`src/solo.js`) press the same buttons a phone gets, so a new game works there with no extra code
+unless it has a text box; add what they should type to `TYPED`.
+
 ## Add questions, cards or a category
 
 Edit or add files in `content/`. For a new trivia category, add a file to `content/bank/`:

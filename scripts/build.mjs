@@ -23,7 +23,7 @@ if(bad.length){console.error(bad.join('\n'));process.exit(1)}
 const data=Object.entries({CATS,Q,TOP,FAST,BLUFF,PROMPTS,ANSWERS}).map(([k,v])=>`const ${k}=${Array.isArray(v)?'[\n'+v.map(r=>JSON.stringify(r)).join(',\n')+'\n]':JSON.stringify(v)};`).join('\n').replace(/</g,'\\u003c');
 const join=claude?JSON.stringify(args.find(a=>/^https?:/.test(a))||'https://claude.ai'):"location.origin+'/'";
 const games=fs.readdirSync(at('src/games')).filter(f=>f.endsWith('.js')).sort().map(f=>read('src/games/'+f));
-const app=[`const CLAUDE_COPY=${claude},JOIN=${join};`,data,read('src/net.js'),read('src/engine.js'),...games,read('src/phone.js')].join('\n');
+const app=[`const CLAUDE_COPY=${claude},JOIN=${join};`,data,read('src/net.js'),read('src/engine.js'),...games,read('src/phone.js'),read('src/solo.js')].join('\n');
 let h=read('src/index.html').replace(/<!--(claude|web):([\s\S]*?)-->/g,(_,k,t)=>(k==='claude')===claude?t:'').replace('/*CSS*/',()=>read('src/app.css')).replace('/*APP*/',()=>app);
 const out=claude?args.find(a=>a.endsWith('.html')):at('public/index.html');fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,h);
 console.log(`${Q.length} questions in ${Object.keys(CATS).length} categories, ${TOP.length} boards, ${FAST.length} quick questions, ${BLUFF.length} bluffs, ${PROMPTS.length}+${ANSWERS.length} cards -> ${out}`);

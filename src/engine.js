@@ -28,8 +28,8 @@ function draw(pile,list,n,id=x=>x){const key='gn-seen-'+pile;let seen=new Set(st
 const hiddenQ=()=>new Set(store.get('gn-hidden',[]));
 const bank=()=>{const h=hiddenQ(),off=new Set(G.offCats);return Q.filter(q=>!h.has(q[2])&&!off.has(q[0]))};
 /* who decides if a spoken answer was right: never the person answering */
-function pickJudge(ex,prefer=[]){const c=phones().filter(p=>p.id!==ex);for(const id of prefer)if(c.some(p=>p.id===id))return id;
-  if(!c.length)return phones()[0]?.id;if(c.some(p=>p.id===G.host))return G.host;return c[0].id}
+function pickJudge(ex,prefer=[]){if(by(ex)?.bot)return ex;const c=phones().filter(p=>p.id!==ex&&!p.bot);for(const id of prefer)if(c.some(p=>p.id===id))return id;
+  if(!c.length)return phones().find(p=>!p.bot)?.id;if(c.some(p=>p.id===G.host))return G.host;return c[0].id}
 function over(title,sub,rows){const r=(rows||P().slice().sort((a,b)=>b.score-a.score)).map(p=>({id:p.id,n:p.name,s:p.score}));
   const w=rows?r.slice(0,1):r.filter(x=>x.s===r[0].s);if(r.length>1)w.forEach(x=>{const p=by(x.id);if(p)p.wins++});
   bump();G.undo=null;G.screen='over';G.end={title:title||(w.length>1?`${w.map(x=>x.n).join(' and ')} tie!`:`${w[0].n} wins!`),sub:sub||'',r};sfx('win')}
@@ -58,7 +58,7 @@ function onMsg(from,m){
   if(m.a==='join'){
     const name=String(m.name||'').replace(/\s+/g,' ').trim().slice(0,16)||'Player',lv=[1,2,3].includes(m.lv)?m.lv:3;
     if(p){p.name=name;p.lv=lv}
-    else{if(G.players.length>=12)return;addPlayer(from,name,lv,true);sfx('join')}
+    else{if(G.players.length>=12)return;addPlayer(from,name,lv,true);sfx('join');if(SOLO)while(addBot(2));}
     return draws();
   }
   if(!p)return;
@@ -82,6 +82,7 @@ function hostAct(p,m){
   else if(m.a==='!again'&&G.screen==='over'&&canPlay(GAMES[G.game])&&!tooYoung(GAMES[G.game]).length)start(G.game);
   else if(m.a==='!lobby'){G.screen='lobby';G.pick='';G.game=null;G.s=null;G.undo=null;bump()}
   else if(m.a==='!add'&&G.screen!=='game'&&G.players.length<12){const name=String(m.v||'').trim().slice(0,16);if(name)addPlayer(NET.hex(),name,3,false)}
+  else if(m.a==='!bot'&&SOLO&&G.screen!=='game')addBot();
   else if(m.a==='!house'){const t=String(m.v||'').replace(/\s+/g,' ').trim().slice(0,80),n=store.get('gn-house',[]);if(t&&n.length<60&&!n.includes(t))store.set('gn-house',[...n,t])}
   else if(m.a==='!unhouse')store.set('gn-house',store.get('gn-house',[]).filter((_,i)=>i!==m.v));
   else if(m.a==='!lv'){const t=by(m.v);if(t&&!t.phone)t.lv=t.lv%3+1}
@@ -123,7 +124,8 @@ function padFor(p){
     if(g.cats)b.push(txt('Categories','h'),btns(Object.entries(CATS).map(([v,l])=>({a:'!cat',l,v,k:G.offCats.includes(v)?'tog':'on'})),'wrapb'),btns([B('!allcats','All on','ghost',1),B('!allcats','All off','ghost',0)],'wrapb'));
   }
   if(host&&G.screen!=='game')b.push({more:'Players',blocks:[
-    ...G.players.filter(q=>q.id!==p.id).flatMap(q=>[txt(q.name+(q.phone?'':` (no phone, ${LV[q.lv]})`),'h'),btns([...(q.phone?[B('!makehost','Make host','ghost',q.id)]:[B('!lv','Change level','ghost',q.id)]),B('!kick','Remove','ghost',q.id)],'wrapb')]),
+    ...G.players.filter(q=>q.id!==p.id).flatMap(q=>[txt(q.name+(q.phone?'':` (no phone, ${LV[q.lv]})`),'h'),btns([...(q.bot?[]:q.phone?[B('!makehost','Make host','ghost',q.id)]:[B('!lv','Change level','ghost',q.id)]),B('!kick','Remove','ghost',q.id)],'wrapb')]),
+    ...(SOLO&&G.players.filter(q=>q.bot).length<BOTS.length?[btns([B('!bot','Add a computer player','ghost')])]:[]),
     txt('Add a team without a phone (Know It or Lose It only)','h'),{i:{a:'!add',ph:'Team name',max:16,btn:'Add'}}]});
   if(!host&&hostGone())b.push(btns([B('!host','The host is gone. Take over as host','ghost')]));
   return x;
@@ -133,15 +135,16 @@ function sendPad(id,pad){const j=JSON.stringify(pad);if(sent[id]===j)return;sent
 
 /* ---- drawing ---- */
 function lobbyTV(){
+  if(SOLO)return soloLobby();
   const url=JOIN.replace(/^https?:\/\//,'').replace(/\/$/,'');
-  return `${CLAUDE_COPY?'':'<a class="onphone" href="/">This is the TV screen. Playing on this phone? <u>Join with the code instead</u></a>'}<div class="lobby"><section class="join"><h1>Game Night</h1><div class="qr">${qr(JOIN+'#'+G.code)}</div><p>Scan with your phone${CLAUDE_COPY?'':`, or go to<br><b>${esc(url)}</b>`}</p><p class="code">${G.code}</p></section>
+  return `${CLAUDE_COPY?'':'<a class="onphone" href="/">This is the TV screen. Playing on this phone? <u>Join with the code instead</u></a><a class="onphone" href="/#solo">Only have this phone? <u>Play the TV and controller together</u></a>'}<div class="lobby"><section class="join"><h1>Game Night</h1><div class="qr">${qr(JOIN+'#'+G.code)}</div><p>Scan with your phone${CLAUDE_COPY?'':`, or go to<br><b>${esc(url)}</b>`}</p><p class="code">${G.code}</p></section>
   <section class="shelf"><div class="boxes">${Object.values(GAMES).map(g=>`<div class="gbox${G.pick===g.id?' sel':G.pick?' dim':''}" style="--b:${g.box}">${g.art}<h2>${esc(g.name)}</h2><p>${esc(g.tag)}</p></div>`).join('')}</div>
   <div class="crew">${G.players.length?G.players.map(p=>`<span style="--c:${p.color}">${esc(p.name)}${p.wins?` <b>${p.wins} win${p.wins>1?'s':''}</b>`:''}${p.id===G.host?' <i>host</i>':''}</span>`).join(''):'<em>Waiting for the first phone. Whoever joins first is the host.</em>'}</div></section></div>`;
 }
 const overTV=()=>`<div class="over"><h1>${esc(G.end.title)}</h1>${G.end.sub?`<p>${esc(G.end.sub)}</p>`:''}<ol>${G.end.r.slice(0,8).map((r,i)=>`<li style="--c:${by(r.id)?.color||'#fff'}"><span>${i+1}</span><b>${esc(r.n)}</b><em>${r.s}</em></li>`).join('')}</ol><p class="small">${esc(nm(G.host))} can start another game. Join code ${G.code}</p></div>`;
 let qrc={};
 function qr(t){if(qrc[t])return qrc[t];try{const q=qrcode(0,'M');q.addData(t);q.make();return qrc[t]=q.createSvgTag(6,0)}catch(e){return''}}
-let lastTV='';
+let lastTV='';const LIVE=SOLO?'gn-solo':'gn-live'; // trying it on one phone never disturbs a real game night
 function draws(){
   if(!G)return;
   const g=GAMES[G.game],h=G.screen==='game'?g.tv():G.screen==='over'?overTV():lobbyTV();
@@ -151,17 +154,17 @@ function draws(){
   if(sig!==lastTV){lastTV=sig;$('#tv').innerHTML=h;fit()}
   G.players.filter(p=>p.phone).forEach(p=>sendPad(p.id,padFor(p)));
   if(G.fx){play(G.fx);G.fx=null}
-  const{fx,...keep}=G;store.set('gn-live',{at:Date.now(),G:keep});
+  const{fx,...keep}=G;store.set(LIVE,{at:Date.now(),G:keep});
 }
 /* a TV can't scroll: make short screens bigger and shrink long ones until they fit */
-function fit(){const w=$('#tv');if(innerWidth<innerHeight){w.style.zoom='';return}let z=G.screen==='game'?1.4:1;for(let i=0;i<16;i++){w.style.zoom=z;const h=w.scrollHeight*z;if(h<=innerHeight+2)break;z*=Math.min(.97,Math.sqrt(innerHeight/h))}}
+function fit(){if(SOLO)return fitSolo();const w=$('#tv');if(innerWidth<innerHeight){w.style.zoom='';return}let z=G.screen==='game'?1.4:1;for(let i=0;i<16;i++){w.style.zoom=z;const h=w.scrollHeight*z;if(h<=innerHeight+2)break;z*=Math.min(.97,Math.sqrt(innerHeight/h))}}
 let ac=null;
 function play(k){try{ac=ac||new AudioContext();ac.resume();const t0=ac.currentTime+.02,n=(f,t,d,ty='triangle',v=.2)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t0+t);g.gain.exponentialRampToValueAtTime(.0008,t0+t+d);o.connect(g).connect(ac.destination);o.start(t0+t);o.stop(t0+t+d+.03)};
   ({ok(){n(659,0,.14);n(988,.12,.28)},miss(){n(196,0,.4,'sawtooth',.12);n(185,0,.4,'sawtooth',.1)},buzz(){n(440,0,.12,'square',.09);n(554,.08,.2,'square',.09)},join(){n(523,0,.1);n(784,.09,.16)},go(){[392,523,659].forEach((f,i)=>n(f,i*.1,.2))},show(){n(740,0,.25)},win(){[523,659,784,1047].forEach((f,i)=>n(f,i*.13,.35))}})[k]?.()}catch(e){}}
 
 async function runTV(){
-  document.body.className='tvmode';$('#phone').remove();
-  const live=store.get('gn-live',null),fresh=!live||Date.now()-live.at>3*36e5||live.G.v!==1;
+  if(!SOLO){document.body.className='tvmode';$('#phone').remove()}
+  const live=store.get(LIVE,null),fresh=!live||Date.now()-live.at>3*36e5||live.G.v!==1;
   const L='ABCDEFGHJKMNPQRSTUVWXYZ';
   G=fresh?{v:1,code:Array.from({length:4},()=>L[Math.floor(Math.random()*L.length)]).join(''),key:NET.hex(),n:Date.now()%1e9,k:1,players:[],host:null,screen:'lobby',pick:'',game:null,s:null,undo:null,due:null,opts:{},offCats:store.get('gn-offcats',[]).filter(c=>CATS[c])}:live.G;
   if(G.screen==='game'&&!GAMES[G.game]){G.screen='lobby';G.game=null}

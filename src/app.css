@@ -99,3 +99,19 @@ details{border-top:1px solid var(--line);padding-top:6px;display:grid;gap:10px}s
 }
 /* small or crowded phones */
 @media (max-width:380px){#phone main,#door,#who{padding:16px 14px;gap:12px}.big{font-size:25px}#phone .q{font-size:19px}.b.game{font-size:19px;padding:12px 15px}.buzz{font-size:44px}}
+
+/* ---- one-phone mode: the TV above, the controller below ---- */
+.solo{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+.solo #stage{flex:none;max-height:46dvh;overflow:auto;background:linear-gradient(color-mix(in srgb,var(--box,transparent) 62%,var(--bg)),var(--deep))}
+.solo:not([data-game=""]) #stage{height:46dvh}
+.solo #tv{padding:14px 16px}
+.solo #split{flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 18px;background:#0f0713;color:var(--mut);font-size:14px;font-weight:800}
+.solo #split a{color:var(--mut);padding:10px 0}
+.solo #phone{flex:1;width:100%;min-height:0;overflow:auto}
+.solo #phone main{flex:none}.solo .buzz{height:34dvh;min-height:150px}
+.sololobby{display:grid;gap:10px}.sololobby h1{font-size:32px}.sololobby .crew:empty{display:none}
+#beSolo small{display:block;font-size:14px;color:var(--mut)}
+@media (max-aspect-ratio:1/1){.solo .four,.solo .lies{grid-template-columns:1fr 1fr}.solo .four div{min-height:58px;padding:8px 12px}}
+@media (min-aspect-ratio:1/1){
+.solo{display:grid;grid-template:auto 1fr/58% 42%}.solo #stage{grid-row:1/3;height:100dvh!important;max-height:none}.solo #phone{grid-column:2}
+}

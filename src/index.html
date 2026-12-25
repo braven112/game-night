@@ -21,7 +21,8 @@
 {
 /*APP*/
 const h=location.hash.slice(1);
-if(h==='tv'||/^\/tv\/?$/.test(location.pathname))runTV();else runPhone(/^[a-z]{4}$/i.test(h)?h.toUpperCase():'');
+addEventListener('hashchange',()=>location.reload());
+if(SOLO)runSolo();else if(h==='tv'||/^\/tv\/?$/.test(location.pathname))runTV();else runPhone(/^[a-z]{4}$/i.test(h)?h.toUpperCase():'');
 }
 </script>
 </body>
