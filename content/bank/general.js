@@ -28,6 +28,7 @@ const Q=[
 ["geo",4,"Which major river flows past St. Louis and New Orleans?","The Mississippi River"],
 ["geo",2,"The pyramids of Giza are in which country?","Egypt"],
 ["geo",9,"Mount Kilimanjaro is in which country?","Tanzania"],
+["geo",9,"What is the northernmost country in Africa?","Tunisia","Its Cape Angela is the northern tip of mainland Africa."],
 ["geo",6,"What is the capital of California?","Sacramento"],
 ["geo",4,"What is the capital of Washington State?","Olympia","Not Seattle."],
 ["geo",8,"Which country has the most people?","India","India passed China in 2023, according to the United Nations."],
