@@ -13,27 +13,34 @@ game('hedge',{name:'Porch Light Panic',tag:'Raccoons raid the garden. Gnomes giv
     const run=s.turns[s.i].filter(id=>by(id)&&!by(id).gone),who=P().filter(p=>!p.gone).map(p=>({id:p.id,role:run.includes(p.id)?'r':'g',lives:s.lives}));
     if(!run.length){const b=who.find(x=>by(x.id).bot);b?b.role='r':who.push({id:'cpu-r',role:'r',lives:s.lives})}
     for(let i=1;who.filter(x=>x.role==='g').length<(s.alone?3:2);i++)who.push({id:'cpu-g'+i,role:'g'});
-    this.garden(who,1);s.ph='intro';s.q={};bump();wait(s.i?7000:9000,'go',true);sfx('show')},
-  garden(who,level){const s=G.s,tall=innerWidth<innerHeight*(SOLO?1:.9),big=who.length>5,[n,m]=tall?(big?[9,8]:[7,6]):big?[13,7]:[11,6];
+    this.garden(who,1);s.ph='intro';s.q={};bump();if(!SOLO)wait(s.i?7000:9000,'go',true);sfx('show')},
+  /* on one phone the garden is as tall as the screen allows, less a strip for a thumb */
+  garden(who,level){const s=G.s,tall=innerWidth<innerHeight*(SOLO?1:.9),big=who.length>5,
+      rows=Math.max(6,Math.min(11,Math.floor((innerHeight*.86-62)/(innerWidth/7.7)))),[n,m]=tall?(SOLO?[7,rows]:big?[9,8]:[7,6]):big?[13,7]:[11,6];
     s.w=HEDGE.make(n,m,who,level);s.best=Math.max(s.best,level)},
   go(){G.s.ph='play';G.s.hold=2;bump();sfx('go')},
   /* a cleared garden leads straight into the next, with the same phones in hand */
   deeper(){const s=G.s;this.garden(s.w.who,s.w.level+1);s.hold=2.5;s.up=true;sfx('go');draws()},
-  done(){const s=G.s;s.ph='res';s.w.who.forEach(e=>{const p=by(e.id);if(p)p.score+=e.pts});bump();sfx('win');wait(9000,'next',true);draws()},
-  act(p,m){const s=G.s;if(s.ph!=='play'&&m.a==='next'&&p.id===G.host)s.ph==='intro'?this.go():this.next()},
+  done(){const s=G.s;s.ph='res';s.w.who.forEach(e=>{const p=by(e.id);if(p)p.score+=e.pts});
+    if(s.alone&&s.i===s.turns.length-1)this.next();else{bump();sfx('win');if(!SOLO)wait(9000,'next',true)}draws()},
+  action:()=>G.s.ph==='play'&&!G.s.paused, // when the maze, not the buttons, should fill a lone phone
+  act(p,m){const s=G.s;
+    if(SOLO&&s.ph==='play'&&(m.a==='pause'||m.a==='resume')){s.paused=m.a==='pause';if(!s.paused)s.hold=Math.max(s.hold||0,1.2);return bump()}
+    if(s.ph!=='play'&&m.a==='next'&&p.id===G.host)s.ph==='intro'?this.go():this.next()},
   steer(p,m){const s=G.s;if(s.ph!=='play'||!Number.isFinite(m.q)||m.q<=(s.q[p.id]||0))return;s.q[p.id]=m.q;
     HEDGE.steer(s.w,s.w.who.find(e=>e.id===p.id),m.v,!!net?.linked&&!net.linked(p.id))},
-  tv(){const s=G.s;if(s.ph==='play'){hedgeRun();return '<div class="mz"><canvas id="mz"></canvas></div>'}
+  tv(){const s=G.s;if(s.ph==='play'){if(!s.paused)hedgeRun();return `<div class="mz"><canvas id="mz"></canvas>${SOLO?'<button data-a="pause" aria-label="Pause"></button>':''}</div>`}
     const w=s.w,side=r=>w.who.filter(e=>e.role===r),head=`Round ${s.i+1} of ${s.turns.length}`,cpu=e=>by(e.id)?'':' (computer)';
     const names=(r,pts)=>`<div class="who">${side(r).slice().sort((a,b)=>pts?b.pts-a.pts:0).map(e=>`<span style="--c:${hedgeColor(e)}">${esc(hedgeName(e))}${cpu(e)}${pts?` +${e.pts}`:''}</span>`).join('')}</div>`;
     if(s.ph==='intro')requestAnimationFrame(hedgePortraits);
     const S=HEDGE.PTS;
     if(s.ph==='intro')return T.scores()+T.head(head,'Get your thumb ready')+`<div class="sides"><section><canvas data-hedge="r"></canvas><h1>Raccoons</h1><p>Berries are ${S.BERRY}, the golden pear is ${S.PEAR}. Touch a porch light, then knock over stone gnomes for ${S.TOPPLE}. Clear the garden for ${S.CLEAR} and a harder one.</p>${names('r')}</section><section><canvas data-hedge="g"></canvas><h1>Gnomes</h1><p>Catch a raccoon for ${S.CATCH}. Gnomes close by get ${S.ASSIST} for helping. Stay clear when the light is on!</p>${names('g')}</section></div>`+T.bar();
     return T.scores()+T.head(head+' is over',`Reached garden ${w.level}`)+`<div class="sides"><section><h1>Raccoons</h1>${names('r',1)}</section><section><h1>Gnomes</h1>${names('g',1)}</section></div>`+T.bar()},
-  pad(p){const s=G.s,e=s.w.who.find(x=>x.id===p.id),r=e?.role==='r',next=l=>p.id===G.host?[btns([B('next',l,'ghost')])]:[];
+  pad(p){const s=G.s,e=s.w.who.find(x=>x.id===p.id),r=e?.role==='r',next=l=>p.id===G.host?[btns([B('next',l,SOLO?'good':'ghost')],'col')]:[];
     if(!e)return[txt("You're in from the next round",'big')];
+    if(s.ph==='play'&&s.paused)return[txt('Paused','big'),txt(`Garden ${s.w.level}, ${e.pts} points`,'mut'),btns([B('resume','Keep playing','good')],'col')];
     if(s.ph==='play')return[txt(r?'You are a raccoon. Run!':'You are a gnome. Get them!','big'),{steer:1}];
-    if(s.ph==='intro')return[txt(r?"You're a raccoon":"You're a gnome",'big'),txt(r?'Grab every berry and dodge the gnomes. A porch light turns them to stone, so you can knock them over.':'Catch the raccoons. When the porch light comes on you turn to stone, so keep your distance.','q'),txt('Swipe the way you want to go, a little before each turn. The openings on the sides lead to the other side.','mut'),...next('Start now')];
+    if(s.ph==='intro')return[txt(r?"You're a raccoon":"You're a gnome",'big'),txt(r?'Grab every berry and dodge the gnomes. A porch light turns them to stone, so you can knock them over.':'Catch the raccoons. When the porch light comes on you turn to stone, so keep your distance.','q'),txt('Swipe the way you want to go, a little before each turn. The openings on the sides lead to the other side.','mut'),...next(SOLO?'Start':'Start now')];
     return[txt(`+${e.pts}`,'big'),txt(r?`You reached garden ${s.w.level}`:`${e.n} catch${e.n===1?'':'es'}`,'ans'),...next('Next')]}
 });
 const hedgeName=e=>by(e.id)?.name||(e.role==='r'?'Rascal':'Garden gnome'),hedgeColor=e=>by(e.id)?.color||HSPARE[e.role];
@@ -43,7 +50,7 @@ let hedgeOn=false,hedgeFx=[];
 function hedgeRun(){
   if(hedgeOn)return;hedgeOn=true;hedgeFx=[];let last=performance.now(),owed=0;
   const frame=t=>{
-    const s=G.game==='hedge'&&G.screen==='game'?G.s:null;if(!s||s.ph!=='play'){hedgeOn=false;return}
+    const s=G.game==='hedge'&&G.screen==='game'?G.s:null;if(!s||s.ph!=='play'||s.paused){hedgeOn=false;return}
     const w=s.w;owed=Math.min(.25,owed+Math.max(0,t-last)/1000);last=t;
     // a phone that left is played by the computer
     w.who.forEach(e=>{const p=by(e.id);e.ai=!p||!!p.bot||!!p.gone});
@@ -116,8 +123,8 @@ function hedgeDraw(cv,w,s){
   const box=cv.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,SOLO?2:1.5),W=Math.round(box.width*dpr),H=Math.round(box.height*dpr);if(!W||!H)return;
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
   const c=cv.getContext('2d'),small=W/dpr<700,u=small?13*dpr:H*.026,font=(z,f='Nunito,system-ui,sans-serif',b=900)=>{c.font=`${b} ${z}px ${f}`};
-  const per=w.who.length<(small?5:7)?w.who.length:small?3:Math.ceil(w.who.length/2),rows=Math.ceil(w.who.length/per),top=u*2.6+rows*u*1.9;
-  const S=Math.floor(Math.min((W-u*.5)/(w.n+.6),(H-top-u*.4)/(w.m+.3))),ox=Math.round((W-S*w.n)/2),oy=Math.round(top+(H-top-S*w.m)/2),t=w.t;
+  const list=SOLO?w.who.filter(e=>e.role==='r'||(by(e.id)&&!by(e.id).bot)):w.who,per=list.length<(small?5:7)?list.length:small?3:Math.ceil(list.length/2),rows=Math.ceil(list.length/per),top=u*2.6+rows*u*1.9;
+  const S=Math.floor(Math.min((W-u*.5)/(w.n+.6),(H-top-u*.4)/(w.m+.3))),ox=Math.round((W-S*w.n)/2),free=H-top-S*w.m,oy=Math.round(top+(SOLO&&W<H?Math.min(free/2,u*.8):free/2)),t=w.t;
   c.drawImage(hedgeGarden(w,W,H,S,ox,oy,[W,H,w.open.join('')].join()),0,0);
   const at=i=>[ox+(i%w.n+.5)*S,oy+(Math.floor(i/w.n)+.5)*S];
 
@@ -151,10 +158,11 @@ function hedgeDraw(cv,w,s){
   // the top strip: round, clock, live points
   const left=HEDGE.berries(w);c.textBaseline='middle';font(u*1.35,'"Titan One",Nunito,sans-serif',400);
   c.textAlign='left';c.fillStyle='#ffc93c';c.fillText(`Garden ${w.level}`,u,u*1.4);
-  c.textAlign='right';c.fillStyle='#fff6ea';c.fillText(`${left} ${left===1?'berry':'berries'} left`,W-u,u*1.4);
-  if(w.stone>0){c.textAlign='center';c.fillStyle='#fff2b0';c.fillText(small?'Light on!':'The porch light is on!',W/2,u*1.4)}
+  c.textAlign='right';c.fillStyle='#fff6ea';c.fillText(`${left} ${left===1?'berry':'berries'} left`,W-u-(SOLO?u*3:0),u*1.4);
+  if(w.stone>0){c.textAlign='center';c.fillStyle='#fff2b0';SOLO&&W<H?c.fillText('The porch light is on!',W/2,oy+S*w.m+free*.4):c.fillText(small?'Light on!':'The porch light is on!',W/2,u*1.4)}
+  else if(SOLO&&W<H&&w.level===1&&t<6){c.textAlign='center';c.fillStyle='#c9b3cf';font(u*1.2);c.fillText('Swipe anywhere to turn',W/2,oy+S*w.m+free*.4)}
   if(s.hold>0){const big=w.won?'Garden cleared!':w.level>1?`Garden ${w.level}`:'Get ready!';font(Math.min(W*.1,H*.13),'"Titan One",Nunito,sans-serif',400);c.textAlign='center';c.lineWidth=H*.02;c.lineJoin='round';c.strokeStyle='#221226';c.fillStyle='#ffc93c';c.strokeText(big,W/2,oy+S*w.m/2);c.fillText(big,W/2,oy+S*w.m/2)}
-  const cw=(W-u*2)/per;w.who.forEach((e,i)=>{const x=u+(i%per)*cw,y=u*2.5+Math.floor(i/per)*u*1.9,iw=cw-u*.4,h=u*1.6;
+  const cw=(W-u*2)/per;list.forEach((e,i)=>{const x=u+(i%per)*cw,y=u*2.5+Math.floor(i/per)*u*1.9,iw=cw-u*.4,h=u*1.6;
     c.globalAlpha=e.out?.5:1;c.fillStyle=hedgeColor(e);c.beginPath();c.roundRect(x,y,iw,h,u*.3);c.fill();
     c.save();c.beginPath();c.rect(x,y,iw,h);c.clip();c.fillStyle='#221226';font(u*.9);c.textAlign='right';const pt=(e.role==='r'?'♥'+Math.max(0,e.lives)+'  ':'')+e.pts,pz=c.measureText(pt).width;c.fillText(pt,x+iw-u*.35,y+h*.54);
     e.role==='r'?hedgeRaccoon(c,x+u*.95,y+h*.52,u*.55,'#0000',1,0):hedgeGnome(c,x+u*.85,y+h*.62,u*.5,'#a8331f',1,0,false);

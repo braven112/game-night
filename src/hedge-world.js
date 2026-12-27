@@ -24,7 +24,7 @@ const HEDGE=(()=>{
     for(let k=Math.round(n*m*.02);k--;){const i=Math.floor(r()*n*m),s=shut(i);if(s.length)join(i,any(s,r))}
     for(let v=0;v<n*m;v++)for(let c;(c=pocket(w,v));){ // a part of the garden hanging off one spot is a trap: give it another way out
       const ways=[...c].flatMap(i=>shut(i).filter(d=>go(w,i,d)!==v&&!c.has(go(w,i,d))).map(d=>[i,d]));if(!ways.length)break;join(...any(ways,r))}
-    while(across(w)<Math.floor(m/2)){const s=[...Array(n*m).keys()].flatMap(i=>shut(i).filter(d=>d%2).map(d=>[i,d]));if(!s.length)break;join(...any(s,r))}
+    while(across(w)<Math.min(4,Math.floor(m/2))){const s=[...Array(n*m).keys()].flatMap(i=>shut(i).filter(d=>d%2).map(d=>[i,d]));if(!s.length)break;join(...any(s,r))}
     const mid=Math.floor(m/2);w.sides=[Math.floor(r()*(mid-1)),mid+1+Math.floor(r()*(m-mid-1))];
     w.sides.forEach(y=>{w.open[y*n]|=8;w.open[y*n+n-1]|=2});
     return w;

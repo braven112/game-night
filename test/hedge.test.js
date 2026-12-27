@@ -10,8 +10,8 @@ test('every garden is joined up, mirrored and has no dead ends, and its sides op
         assert.ok(H.can(w,y*n+n-1-x,d%2?(d+2)%4:d))}}}
 });
 test('nobody can be cornered: several separate routes across, two side openings, and no part with a single way in',()=>{
-  for(let s=0;s<100;s++)for(const[n,m]of[[7,6],[9,8],[11,6],[13,7]]){const w=H.maze(n,m,rng(s));
-    assert.ok(H.across(w)>=Math.floor(m/2));assert.equal(new Set(w.sides).size,2);
+  for(let s=0;s<100;s++)for(const[n,m]of[[7,6],[7,11],[9,8],[11,6],[13,7]]){const w=H.maze(n,m,rng(s));
+    assert.ok(H.across(w)>=Math.min(4,Math.floor(m/2)));assert.equal(new Set(w.sides).size,2);
     w.sides.forEach(y=>{w.open[y*n]&=~8;w.open[y*n+n-1]&=~2}); // true even without the side openings
     for(let v=0;v<n*m;v++)assert.equal(H.pocket(w,v),null)}
 });

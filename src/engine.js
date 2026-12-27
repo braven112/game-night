@@ -113,7 +113,7 @@ function padFor(p){
     if(G.screen==='over')b.push(txt(G.end.title,'big'));
     b.push(txt(G.screen==='over'?'Good game.':"You're in!",G.screen==='over'?'mut':'big'),txt(`${nm(G.host)} is picking the ${G.screen==='over'?'next ':''}game.`,'mut'));
   }else if(!G.pick){
-    if(G.screen==='over')b.push(txt(G.end.title,'big'),btns([B('!again','Play it again','good')]));
+    if(G.screen==='over')b.push(txt(G.end.title,'big'),...(SOLO&&G.end.sub?[txt(G.end.sub,'mut')]:[]),btns([B('!again','Play it again','good')]));
     b.push(txt(G.screen==='over'?'Or pick another game':'Pick a game','h'),{games:Object.values(GAMES).map(g=>({v:g.id,l:g.name,s:g.tag,c:g.box,off:canPlay(g)?'':`Needs ${g.min} phones`}))});
   }else{
     const g=GAMES[G.pick],o=g.o(),bad=g.cats&&Object.keys(CATS).length-G.offCats.length<(g.minCats||1);
@@ -149,6 +149,7 @@ function qr(t){if(qrc[t])return qrc[t];try{const q=qrcode(0,'M');q.addData(t);q.
 let lastTV='';const LIVE=SOLO?'gn-solo':'gn-live'; // trying it on one phone never disturbs a real game night
 function draws(){
   if(!G)return;
+  if(SOLO)document.body.dataset.view=soloView();
   const g=GAMES[G.game],h=G.screen==='game'?g.tv():G.screen==='over'?overTV():lobbyTV();
   document.body.style.setProperty('--box',G.screen==='game'?g.box:'transparent');
   document.body.dataset.game=G.screen==='game'?G.game:'';

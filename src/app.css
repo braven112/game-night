@@ -118,6 +118,10 @@ details{border-top:1px solid var(--line);padding-top:6px;display:grid;gap:10px}s
 .solo #phone{flex:1;width:100%;min-height:0;overflow:auto}
 .solo #phone main{flex:none}.solo .buzz{height:34dvh;min-height:150px}
 .sololobby{display:grid;gap:10px}.sololobby h1{font-size:32px}.sololobby .crew:empty{display:none}
+/* a live game takes the whole phone, one full screen at a time */
+.solo:is([data-view=tv],[data-view=pad]){display:block}.solo:is([data-view=tv],[data-view=pad]) #split,.solo[data-view=pad] #stage,.solo[data-view=tv] #phone{display:none}
+.solo[data-view=tv] #stage{height:100dvh;max-height:none;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.solo[data-view=pad] #phone{height:100dvh}
+.mz button{position:absolute;top:0;right:0;width:52px;height:44px;border:0;background:none;padding:0;cursor:pointer}.mz button::before{content:"";position:absolute;left:18px;top:10px;width:6px;height:18px;border:solid var(--ink);border-width:0 6px;box-sizing:content-box}
 #beSolo small{display:block;font-size:14px;color:var(--mut)}
 @media (max-aspect-ratio:1/1){.solo .four,.solo .lies{grid-template-columns:1fr 1fr}.solo .four div{min-height:58px;padding:8px 12px}}
 @media (min-aspect-ratio:1/1){

@@ -26,7 +26,8 @@ Party games for the TV. The TV shows the game; everyone scans a code and plays f
 ## Try it on one phone
 
 Open the site and choose "Play on just this phone" (or go to `/#solo`). The TV is the top half and your controller is
-the bottom half, with two computer players so every game can start. It runs entirely on the phone, without Redis.
+the bottom half, with two computer players so every game can start. A `live` game fills the phone instead, and swaps between
+the action and the buttons. It runs entirely on the phone, without Redis.
 The computer players (`src/solo.js`) press the same buttons a phone gets, so a new game works there with no extra code
 unless it has a text box; add what they should type to `TYPED`.
 

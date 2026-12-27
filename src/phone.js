@@ -30,14 +30,15 @@ async function runPhone(code){
   let turns=Date.now();
   const turn=d=>{const el=$('#steer');if(!el)return;(net.steer||net.send)({a:'steer',v:d,q:++turns});navigator.vibrate?.(8);el.dataset.d=d};
   addEventListener('keydown',e=>{const d=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key);if(d>=0&&$('#steer')&&!e.target.closest('input')){e.preventDefault();if(!e.repeat)turn(d)}});
-  function steering(el){
+  function steering(el,taps=true){
     let at=null,last=null,far=16;
-    el.onpointerdown=e=>{at=[e.clientX,e.clientY];last=null;try{el.setPointerCapture(e.pointerId)}catch(x){}};
+    el.onpointerdown=e=>{if(e.target.closest('button'))return;at=[e.clientX,e.clientY];last=null;try{el.setPointerCapture(e.pointerId)}catch(x){}};
     el.onpointermove=e=>{if(!at)return;const x=e.clientX-at[0],y=e.clientY-at[1],ax=Math.abs(x),ay=Math.abs(y);if(Math.max(ax,ay)<far)return;
       const d=ax>ay?(x>0?1:3):(y>0?2:0);at=[e.clientX,e.clientY];if(d!==last)turn(last=d)};
-    el.onpointerup=e=>{if(at&&last===null){const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;turn(Math.abs(x)>Math.abs(y)?(x>0?1:3):(y>0?2:0))}at=null};
+    el.onpointerup=e=>{if(at&&taps&&last===null){const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;turn(Math.abs(x)>Math.abs(y)?(x>0?1:3):(y>0?2:0))}at=null};
     el.onpointercancel=()=>at=null;
   }
+  if(SOLO)steering($('#stage'),false); // swipe right on the maze when it fills the phone
   let bz;
   function draw(){
     const{rtc,...look}=pad,sig=JSON.stringify(look);if(sig===shown)return;
