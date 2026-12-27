@@ -2,12 +2,23 @@ import test from 'node:test';import assert from 'node:assert';import fs from 'no
 const H=new Function(fs.readFileSync(new URL('../src/hedge-world.js',import.meta.url),'utf8')+';return HEDGE')();
 const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const ways=(w,i)=>[0,1,2,3].filter(d=>H.can(w,i,d));
-test('every garden is joined up, mirrored, walled in, and has no dead ends',()=>{
+test('every garden is joined up, mirrored and has no dead ends, and its sides open only in matching pairs',()=>{
   for(let s=0;s<300;s++)for(const[n,m]of[[7,6],[11,6],[13,7]]){const w=H.maze(n,m,rng(s));
     assert.ok(H.far(w,[0]).every(d=>d<99));
     for(let i=0;i<n*m;i++){const x=i%n,y=Math.floor(i/n);assert.ok(ways(w,i).length>=2);
-      for(const d of ways(w,i)){const j=H.go(w,i,d);assert.ok(H.can(w,j,(d+2)%4));assert.equal(Math.abs(j%n-x)+Math.abs(Math.floor(j/n)-y),1);assert.ok(j>=0&&j<n*m);
+      for(const d of ways(w,i)){const j=H.go(w,i,d);assert.ok(H.can(w,j,(d+2)%4));if(d===3&&!x||d===1&&x===n-1)assert.ok(w.sides.includes(y)&&Math.floor(j/n)===y);else assert.equal(Math.abs(j%n-x)+Math.abs(Math.floor(j/n)-y),1);assert.ok(j>=0&&j<n*m);
         assert.ok(H.can(w,y*n+n-1-x,d%2?(d+2)%4:d))}}}
+});
+test('nobody can be cornered: several separate routes across, two side openings, and no part with a single way in',()=>{
+  for(let s=0;s<100;s++)for(const[n,m]of[[7,6],[9,8],[11,6],[13,7]]){const w=H.maze(n,m,rng(s));
+    assert.ok(H.across(w)>=Math.floor(m/2));assert.equal(new Set(w.sides).size,2);
+    w.sides.forEach(y=>{w.open[y*n]&=~8;w.open[y*n+n-1]&=~2}); // true even without the side openings
+    for(let v=0;v<n*m;v++)assert.equal(H.pocket(w,v),null)}
+});
+test('going out one side comes back in at the other, and a catch works across the gap',()=>{
+  const{w,a,b}=lane();w.open[14]|=8;w.open[20]|=2;b.at=20;H.steer(w,a,3);const ev=[];let x=H.pos(w,a)[0];
+  for(let i=0;i<30&&!ev.length;i++){ev.push(...H.step(w,1/60));if(!a.out){const nx=H.pos(w,a)[0];assert.ok(nx<x||nx>5);x=nx}}
+  assert.equal(ev[0]?.e,'caught');
 });
 test('everyone is a raccoon exactly once a lap, and chasers slow down when they outnumber them',()=>{
   for(let n=1;n<=12;n++){const ids=Array.from({length:n},(_,i)=>i),p=H.plan(ids);

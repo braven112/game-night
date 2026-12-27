@@ -4,11 +4,13 @@
 const HEDGE=(()=>{
   const DX=[0,1,0,-1],DY=[-1,0,1,0],opp=d=>(d+2)%4;
   const SPEED=2.7,PEAR=30,BERRY=10,CATCH=150,ASSIST=50,TOPPLE=30,CLEAR=100,LAMP_BACK=12,BACK=3,SAFE=1.6;
-  const go=(w,i,d)=>i+DX[d]+DY[d]*w.n;
+  /* the spot next door. Side openings lead off one edge and back in at the other, so left and right wrap around */
+  const go=(w,i,d)=>{const x=i%w.n;return i-x+(x+DX[d]+w.n)%w.n+DY[d]*w.n};
   const can=(w,i,d)=>!!(w.open[i]&1<<d);
   const any=(a,r)=>a[Math.floor(r()*a.length)];
 
-  /* a new garden every time: grow half a maze, mirror it, then cut through every dead end so nobody gets trapped */
+  /* a new garden every time: grow half a maze, mirror it, then cut through until nobody can be cornered:
+     no dead ends, no corner with a single way in, several separate routes across, and two side openings that wrap around */
   function maze(n,m,r=Math.random){
     const w={n,m,open:Array(n*m).fill(0)},half=(n+1)/2;
     const join=(i,d)=>{const one=(i,d)=>{w.open[i]|=1<<d;w.open[go(w,i,d)]|=1<<opp(d)};
@@ -20,7 +22,24 @@ const HEDGE=(()=>{
     const ways=i=>[0,1,2,3].filter(d=>can(w,i,d)).length,shut=i=>[0,1,2,3].filter(d=>inside(i,d)&&!can(w,i,d));
     for(let i=0;i<n*m;i++)while(ways(i)<2)join(i,any(shut(i),r));
     for(let k=Math.round(n*m*.02);k--;){const i=Math.floor(r()*n*m),s=shut(i);if(s.length)join(i,any(s,r))}
+    for(let v=0;v<n*m;v++)for(let c;(c=pocket(w,v));){ // a part of the garden hanging off one spot is a trap: give it another way out
+      const ways=[...c].flatMap(i=>shut(i).filter(d=>go(w,i,d)!==v&&!c.has(go(w,i,d))).map(d=>[i,d]));if(!ways.length)break;join(...any(ways,r))}
+    while(across(w)<Math.floor(m/2)){const s=[...Array(n*m).keys()].flatMap(i=>shut(i).filter(d=>d%2).map(d=>[i,d]));if(!s.length)break;join(...any(s,r))}
+    const mid=Math.floor(m/2);w.sides=[Math.floor(r()*(mid-1)),mid+1+Math.floor(r()*(m-mid-1))];
+    w.sides.forEach(y=>{w.open[y*n]|=8;w.open[y*n+n-1]|=2});
     return w;
+  }
+  /* the smaller part cut off when spot v is blocked, or null if the garden still hangs together */
+  function pocket(w,v){const N=w.open.length,s=v?0:1,c=new Set([s]);for(const a of c)for(let d=0;d<4;d++)if(can(w,a,d)&&go(w,a,d)!==v)c.add(go(w,a,d));
+    if(c.size===N-1)return null;return c.size<=(N-1)/2?c:new Set(w.open.map((_,i)=>i).filter(i=>i!==v&&!c.has(i)))}
+  /* how many routes run from the left edge to the right edge without sharing a spot, side openings aside.
+     Each spot is a door in (2i) and a door out (2i+1); every pass finds one more route, rerouting the others if it must */
+  function across(w){
+    const N=w.open.length,S=2*N,E=S+1,to=Array.from({length:S+2},()=>new Map()),link=(a,b)=>{to[a].set(b,1);if(!to[b].has(a))to[b].set(a,0)};
+    for(let i=0;i<N;i++){const x=i%w.n;link(2*i,2*i+1);if(!x)link(S,2*i);if(x===w.n-1)link(2*i+1,E);
+      for(let d=0;d<4;d++)if(can(w,i,d)&&!(d===3&&!x)&&!(d===1&&x===w.n-1))link(2*i+1,2*go(w,i,d))}
+    for(let f=0;;f++){const from=new Map([[S,S]]);for(const[a]of from)for(const[b,room]of to[a])if(room&&!from.has(b))from.set(b,a);
+      if(!from.has(E))return f;for(let b=E;b!==S;b=from.get(b)){const a=from.get(b);to[a].set(b,to[a].get(b)-1);to[b].set(a,to[b].get(a)+1)}}
   }
   /* steps from the nearest of `from` to every spot */
   function far(w,from){const D=Array(w.open.length).fill(99),q=[...new Set(from)];q.forEach(i=>D[i]=0);
@@ -52,7 +71,10 @@ const HEDGE=(()=>{
     return w;
   }
   const berries=w=>w.fruit.filter(f=>!f.pear).length;
-  const pos=(w,e)=>{const x=e.at%w.n,y=Math.floor(e.at/w.n),p=e.d===null?0:e.p;return[x+(e.d===null?0:DX[e.d]*p),y+(e.d===null?0:DY[e.d]*p)]};
+  const pos=(w,e)=>{const x=e.at%w.n,y=Math.floor(e.at/w.n),p=e.d===null?0:e.p;return[(x+(e.d===null?0:DX[e.d]*p)+.5+w.n)%w.n-.5,y+(e.d===null?0:DY[e.d]*p)]};
+
+  /* how far apart two places are, counting the way around through the sides */
+  const apart=(w,a,b)=>{const x=Math.abs(a[0]-b[0]);return Math.hypot(Math.min(x,w.n-x),a[1]-b[1])};
 
   /* a thumb is always a little late. A turn that lands just after the corner still counts, more so on a slow link */
   function steer(w,e,d,slow){
@@ -117,14 +139,14 @@ const HEDGE=(()=>{
     if(w.lampAt!==null&&w.t>=w.lampAt){const D=far(w,rs.map(e=>e.at)),top=Math.max(...D);w.lamps.push(any(D.map((v,i)=>[v,i]).filter(x=>x[0]>=top-1).map(x=>x[1]),r));w.lampAt=null}
     if(!berries(w)){w.won=true;rs.forEach(e=>{if(e.lives>0)e.pts+=CLEAR});ev.push({e:'clear'});return ev}
     for(const e of rs)for(const g of gs){
-      if(e.out||g.out)continue;const a=pos(w,e),b=pos(w,g);if(Math.hypot(a[0]-b[0],a[1]-b[1])>.5)continue;
+      if(e.out||g.out)continue;const a=pos(w,e),b=pos(w,g);if(apart(w,a,b)>.5)continue;
       if(w.stone>0){e.pts+=TOPPLE;sendOff(g,BACK);ev.push({e:'topple',id:e.id,by:g.id})}
       else if(!e.safe){g.pts+=CATCH;g.n++;e.n++;
-        gs.forEach(h=>{if(h===g||h.out)return;const c=pos(w,h);if(Math.hypot(a[0]-c[0],a[1]-c[1])<2.2)h.pts+=ASSIST});
+        gs.forEach(h=>{if(h===g||h.out)return;const c=pos(w,h);if(apart(w,a,c)<2.2)h.pts+=ASSIST});
         ev.push({e:'caught',id:e.id,by:g.id,x:a[0],y:a[1]});sendOff(e,--e.lives>0?BACK:1e9)}
     }
     if(rs.every(e=>e.lives<1))ev.push({e:'end'});
     return ev;
   }
-  return {maze,make,step,steer,pos,plan,far,go,can,chaserSpeed,berries,PTS:{PEAR,BERRY,CATCH,ASSIST,TOPPLE,CLEAR},SPEED};
+  return {maze,across,pocket,make,step,steer,pos,plan,far,go,can,chaserSpeed,berries,PTS:{PEAR,BERRY,CATCH,ASSIST,TOPPLE,CLEAR},SPEED};
 })();

@@ -33,7 +33,7 @@ game('hedge',{name:'Porch Light Panic',tag:'Raccoons raid the garden. Gnomes giv
   pad(p){const s=G.s,e=s.w.who.find(x=>x.id===p.id),r=e?.role==='r',next=l=>p.id===G.host?[btns([B('next',l,'ghost')])]:[];
     if(!e)return[txt("You're in from the next round",'big')];
     if(s.ph==='play')return[txt(r?'You are a raccoon. Run!':'You are a gnome. Get them!','big'),{steer:1}];
-    if(s.ph==='intro')return[txt(r?"You're a raccoon":"You're a gnome",'big'),txt(r?'Grab every berry and dodge the gnomes. A porch light turns them to stone, so you can knock them over.':'Catch the raccoons. When the porch light comes on you turn to stone, so keep your distance.','q'),txt('Swipe the way you want to go. You keep going until you turn, so ask for a turn a little early.','mut'),...next('Start now')];
+    if(s.ph==='intro')return[txt(r?"You're a raccoon":"You're a gnome",'big'),txt(r?'Grab every berry and dodge the gnomes. A porch light turns them to stone, so you can knock them over.':'Catch the raccoons. When the porch light comes on you turn to stone, so keep your distance.','q'),txt('Swipe the way you want to go, a little before each turn. The openings on the sides lead to the other side.','mut'),...next('Start now')];
     return[txt(`+${e.pts}`,'big'),txt(r?`You reached garden ${s.w.level}`:`${e.n} catch${e.n===1?'':'es'}`,'ans'),...next('Next')]}
 });
 const hedgeName=e=>by(e.id)?.name||(e.role==='r'?'Rascal':'Garden gnome'),hedgeColor=e=>by(e.id)?.color||HSPARE[e.role];
@@ -71,12 +71,15 @@ function hedgeGarden(w,W,H,S,ox,oy,key){
   c.fillStyle='#16261f';c.fillRect(0,0,W,H);
   const gw=w.n*S,gh=w.m*S;c.fillStyle='#8d8a78';c.beginPath();c.roundRect(ox,oy,gw,gh,S*.2);c.fill();
   for(let i=0;i<w.n*w.m*26;i++)hdot(c,ox+rnd()*gw,oy+rnd()*gh,S*(.01+rnd()*.018),rnd()<.5?'#a5a28e':'#757362');
+  // side openings: a path out of one side and back in at the other, marked with matching arrows
+  (w.sides||[]).forEach((y,k)=>[0,1].forEach(q=>{const Y=oy+(y+.5)*S,X=q?ox+gw:ox,o=q?1:-1;c.fillStyle='#8d8a78';c.fillRect(q?X-S*.05:X-S*.3,Y-S*.5,S*.35,S);
+    c.fillStyle=k?'#5ec8f2':'#e59bff';c.beginPath();c.moveTo(X+o*S*.22,Y);c.lineTo(X-o*S*.02,Y-S*.17);c.lineTo(X-o*S*.02,Y+S*.17);c.fill()}));
   // doormat at the shed, where gnomes start and come back
   const hx=ox+(w.home%w.n+.5)*S,hy=oy+(Math.floor(w.home/w.n)+.5)*S;c.fillStyle='#7a4a2c';c.beginPath();c.roundRect(hx-S*.3,hy-S*.2,S*.6,S*.4,S*.05);c.fill();c.strokeStyle='#c98f5a';c.lineWidth=S*.03;c.strokeRect(hx-S*.24,hy-S*.14,S*.48,S*.28);
   const segs=[];
   for(let y=0;y<w.m;y++)for(let x=0;x<w.n;x++){const i=y*w.n+x,X=ox+x*S,Y=oy+y*S;
     if(!HEDGE.can(w,i,0))segs.push([X,Y,X+S,Y]);if(!HEDGE.can(w,i,3))segs.push([X,Y,X,Y+S]);
-    if(x===w.n-1)segs.push([X+S,Y,X+S,Y+S]);if(y===w.m-1)segs.push([X,Y+S,X+S,Y+S])}
+    if(x===w.n-1&&!HEDGE.can(w,i,1))segs.push([X+S,Y,X+S,Y+S]);if(y===w.m-1)segs.push([X,Y+S,X+S,Y+S])}
   const line=(col,wd,dy)=>{c.strokeStyle=col;c.lineWidth=wd*S;c.lineCap='round';c.beginPath();segs.forEach(([a,b,d,e])=>{c.moveTo(a,b+dy*S);c.lineTo(d,e+dy*S)});c.stroke()};
   line('#00000055',.27,.08);line('#123d2b',.27,.02);line('#1f6243',.22,-.02);
   segs.forEach(([a,b,d,e])=>{for(let k=0;k<9;k++){const t=rnd();hdot(c,a+(d-a)*t+(rnd()-.5)*S*.16,b+(e-b)*t+(rnd()-.5)*S*.16-S*.03,S*(.025+rnd()*.03),rnd()<.5?'#2f8157':'#29714d')}
@@ -114,7 +117,7 @@ function hedgeDraw(cv,w,s){
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
   const c=cv.getContext('2d'),small=W/dpr<700,u=small?13*dpr:H*.026,font=(z,f='Nunito,system-ui,sans-serif',b=900)=>{c.font=`${b} ${z}px ${f}`};
   const per=w.who.length<(small?5:7)?w.who.length:small?3:Math.ceil(w.who.length/2),rows=Math.ceil(w.who.length/per),top=u*2.6+rows*u*1.9;
-  const S=Math.floor(Math.min((W-u)/(w.n+.4),(H-top-u*.4)/(w.m+.3))),ox=Math.round((W-S*w.n)/2),oy=Math.round(top+(H-top-S*w.m)/2),t=w.t;
+  const S=Math.floor(Math.min((W-u*.5)/(w.n+.6),(H-top-u*.4)/(w.m+.3))),ox=Math.round((W-S*w.n)/2),oy=Math.round(top+(H-top-S*w.m)/2),t=w.t;
   c.drawImage(hedgeGarden(w,W,H,S,ox,oy,[W,H,w.open.join('')].join()),0,0);
   const at=i=>[ox+(i%w.n+.5)*S,oy+(Math.floor(i/w.n)+.5)*S];
 
@@ -133,9 +136,12 @@ function hedgeDraw(cv,w,s){
   // everyone, with the raccoons on top
   const label=(e,x,y)=>{const n=hedgeName(e);font(Math.max(S*.17,(small?9:11)*dpr));const z=c.measureText(n).width,h=Math.max(S*.24,(small?12:15)*dpr);c.fillStyle=hedgeColor(e);c.beginPath();c.roundRect(x-z/2-h*.3,y-h/2,z+h*.6,h,h*.3);c.fill();c.fillStyle='#221226';c.textAlign='center';c.textBaseline='middle';c.fillText(n,x,y+h*.05)};
   const seen=w.who.filter(e=>!e.out).sort((a,b)=>(a.role==='r')-(b.role==='r')),P_=seen.map(e=>{const[x,y]=HEDGE.pos(w,e);return[ox+(x+.5)*S,oy+(y+.5)*S]});
-  seen.forEach((e,i)=>{const[x,y]=P_[i],r=S*.3;c.fillStyle='#0004';c.beginPath();c.ellipse(x,y+r*.95,r*.8,r*.22,0,0,TAU);c.fill();
+  // someone going through a side opening shows at both sides, each half cut off at the garden's edge
+  c.save();c.beginPath();c.rect(ox-S*.3,0,S*(w.n+.6),H);c.clip();
+  const twice=(x,f)=>{f(x);if(x<ox+S*.5)f(x+S*w.n);else if(x>ox+S*(w.n-.5))f(x-S*w.n)};
+  seen.forEach((e,i)=>twice(P_[i][0],x=>{const y=P_[i][1],r=S*.3;c.fillStyle='#0004';c.beginPath();c.ellipse(x,y+r*.95,r*.8,r*.22,0,0,TAU);c.fill();
     if(e.role==='r'){if(e.safe>0&&Math.floor(t*10)%2)c.globalAlpha=.45;hedgeRaccoon(c,x,y,r,hedgeColor(e),e.face,e.d===null?0:t+i);c.globalAlpha=1}
-    else{const shake=w.stone>0&&w.stone<1?Math.sin(t*50)*S*.02:0;hedgeGnome(c,x+shake,y+r*.1,r,hedgeColor(e),e.face,e.d===null?0:t+i,w.stone>0)}});
+    else{const shake=w.stone>0&&w.stone<1?Math.sin(t*50)*S*.02:0;hedgeGnome(c,x+shake,y+r*.1,r,hedgeColor(e),e.face,e.d===null?0:t+i,w.stone>0)}}));c.restore();
   seen.forEach((e,i)=>{if(by(e.id)){const[x,y]=P_[i];label(e,x,y+S*.44)}});
 
   // a puff wherever someone was just caught
