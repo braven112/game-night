@@ -50,6 +50,7 @@ const Q=[
 ["geo",7,"What is the capital of Egypt?","Cairo"],
 ["geo",6,"Which mountain range runs along the west side of South America?","The Andes"],
 ["geo",8,"Which European city is split by canals and famous for bicycles and tulips?","Amsterdam"],
+["geo",9,"What is the oldest capital city in the world, according to Guinness World Records?","Damascus","The capital of Syria. People have lived there without a break since about 2500 BC."],
 ["geo",12,"Which island nation is the only one with land in all four hemispheres?","Kiribati","Say it KIRR-uh-bass. It straddles both the equator and the 180-degree line."],
 ["geo",2,"Which direction does a compass needle point?","North"],
 ["hist",0,"Who was the first President of the United States?","George Washington"],
