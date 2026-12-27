@@ -64,6 +64,7 @@ function onMsg(from,m){
   if(!p)return;
   p.seen=Date.now();
   if(m.a==='hi')return;
+  if(m.a==='steer'){if(G.screen==='game'&&p.in&&!p.gone)GAMES[G.game].steer?.(p,m);return} // many a second: nothing is redrawn or saved
   if(m.a[0]==='!'){hostAct(p,m);return draws()}
   if(G.screen!=='game'||m.k!==G.k||!p.in)return;
   GAMES[G.game].act(p,m);draws();
@@ -104,6 +105,7 @@ const waitingOn=()=>phones().filter(p=>!p.gone); // games wait only for phones s
 function padFor(p){
   const host=p.id===G.host,x={k:G.k,name:p.name,color:p.color,lv:p.lv,score:G.screen==='game'&&p.in?p.score:null,host,blocks:[]};
   const b=x.blocks;
+  if(G.screen==='game'&&GAMES[G.game].live&&p.in&&!p.gone&&!p.bot){x.live=1;x.rtc=net?.hello?.(p.id)}
   if(G.screen==='game'){
     if(p.in&&!p.gone)b.push(...GAMES[G.game].pad(p));else b.push(txt("You're in for the next game",'big'),txt('Hang tight. This one already started.','mut'));
     if(host)b.push({more:'Host controls',blocks:[...(G.undo?[btns([B('!undo','Undo the last call','ghost')])]:[]),...(GAMES[G.game].host?.()||[]),...G.players.filter(q=>q.id!==p.id&&q.in&&!q.gone&&q.phone).map(q=>btns([B('!kick','Stop waiting for '+q.name,'ghost',q.id)])),btns([B('!lobby','End this game','ghost')])]});
@@ -160,7 +162,7 @@ function draws(){
 function fit(){if(SOLO)return fitSolo();const w=$('#tv');if(innerWidth<innerHeight){w.style.zoom='';return}let z=G.screen==='game'?1.4:1;for(let i=0;i<16;i++){w.style.zoom=z;const h=w.scrollHeight*z;if(h<=innerHeight+2)break;z*=Math.min(.97,Math.sqrt(innerHeight/h))}}
 let ac=null;
 function play(k){try{ac=ac||new AudioContext();ac.resume();const t0=ac.currentTime+.02,n=(f,t,d,ty='triangle',v=.2)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t0+t);g.gain.exponentialRampToValueAtTime(.0008,t0+t+d);o.connect(g).connect(ac.destination);o.start(t0+t);o.stop(t0+t+d+.03)};
-  ({ok(){n(659,0,.14);n(988,.12,.28)},miss(){n(196,0,.4,'sawtooth',.12);n(185,0,.4,'sawtooth',.1)},buzz(){n(440,0,.12,'square',.09);n(554,.08,.2,'square',.09)},join(){n(523,0,.1);n(784,.09,.16)},go(){[392,523,659].forEach((f,i)=>n(f,i*.1,.2))},show(){n(740,0,.25)},win(){[523,659,784,1047].forEach((f,i)=>n(f,i*.13,.35))}})[k]?.()}catch(e){}}
+  ({ok(){n(659,0,.14);n(988,.12,.28)},miss(){n(196,0,.4,'sawtooth',.12);n(185,0,.4,'sawtooth',.1)},buzz(){n(440,0,.12,'square',.09);n(554,.08,.2,'square',.09)},join(){n(523,0,.1);n(784,.09,.16)},go(){[392,523,659].forEach((f,i)=>n(f,i*.1,.2))},show(){n(740,0,.25)},nom(){n(880,0,.05,'sine',.12);n(1175,.04,.07,'sine',.1)},pear(){[784,988,1319].forEach((f,i)=>n(f,i*.06,.16,'sine',.16))},light(){n(330,0,.09,'square',.07);[659,831,988].forEach((f,i)=>n(f,.08+i*.05,.5,'sine',.13))},topple(){n(300,0,.1,'triangle',.25);n(150,.08,.25,'triangle',.3)},caught(){[622,494,370,247].forEach((f,i)=>n(f,i*.09,.14,'triangle',.22))},win(){[523,659,784,1047].forEach((f,i)=>n(f,i*.13,.35))}})[k]?.()}catch(e){}}
 
 async function runTV(){
   if(!SOLO){document.body.className='tvmode';$('#phone').remove()}
@@ -171,10 +173,12 @@ async function runTV(){
   G.players.forEach(p=>p.seen=Date.now());
   const err=e=>{const n=$('#neterr');n.textContent=!e?'':e.code==='not_set_up'?"Phones can't join yet: this site still needs its Redis database.":e.code==='no_claude'?'Sign in to Claude on this screen, then reload.':'Reconnecting to the phones…';n.hidden=!e};
   for(let i=0;;i++){
-    try{net=await NET.tv({code:G.code,key:G.key,onMsg,onErr:err});err(null);break}
+    try{net=await NET.tv({code:G.code,key:G.key,onMsg,onErr:err,known:id=>!!by(id),onLink:draws});err(null);break}
     catch(e){if(e.code==='taken'&&fresh&&i<5){G.code=Array.from({length:4},()=>L[Math.floor(Math.random()*L.length)]).join('');continue}err(e);draws();await new Promise(r=>setTimeout(r,4000))}
   }
-  net.pace(()=>G.screen==='game'?(G.fast?250:700):G.players.length?1200:2000);
+  // a live game listens hardest while someone's steering still comes through the room
+  const slowest=()=>GAMES[G.game].live&&phones().some(p=>!p.bot&&!p.gone&&net.linked&&!net.linked(p.id));
+  net.pace(()=>G.screen==='game'?(slowest()?200:G.fast?250:700):G.players.length?1200:2000);
   addEventListener('resize',fit);document.fonts?.ready.then(fit);
   G.n+=1000;draws();
   setInterval(()=>{if(G.due&&NET.now()>=G.due.at&&G.screen==='game'){const f=G.due.fn;G.due=null;GAMES[G.game][f]();draws()}},100);

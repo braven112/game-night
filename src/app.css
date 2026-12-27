@@ -17,7 +17,7 @@ button,input{font:inherit}
 .join h1{font-size:1.75em;margin-bottom:.45em}.join svg{width:100%;height:auto;max-height:38vh;display:block}.join p{font-size:.8em;margin-top:.7em;overflow-wrap:anywhere}
 .join .code{white-space:nowrap;font:400 min(2.7em,6.6vw)/1 "Titan One",sans-serif;letter-spacing:.1em;margin:.25em 0 0 .1em;color:#c8452f}
 .shelf{display:grid;gap:3.4vh}
-.boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:2.4vh 1.5vw}
+.boxes{display:grid;grid-template-columns:repeat(4,1fr);gap:2.4vh 1.2vw}
 .gbox{background:var(--b);border-radius:.6vw;padding:2vh 1.1vw;height:36vh;display:flex;flex-direction:column;box-shadow:inset 0 -1.1vh 0 #0003,0 1vh 2vh #0006;outline:1px solid #ffffff2e;transition:transform .25s,opacity .25s}
 .gbox svg{height:13vh;width:100%;margin:0 auto auto}.gbox h2{font-size:1.18em;margin-top:.4em}.gbox p{font-size:.72em;line-height:1.25;opacity:.92;margin:.25em 0 .7em}
 .gbox.sel{transform:scale(1.05);outline:.35vw solid var(--sun)}.gbox.dim{opacity:.38}
@@ -53,6 +53,10 @@ button,input{font:inherit}
 .tale{background:#fff;color:#1c0e21;border-radius:.6vw;padding:2.4vh 2vw}.tale h1{font-size:1.5em;margin-bottom:.5em}.tale p{font-size:1.12em;line-height:1.3;font-weight:700;padding:.3em .5em;border-radius:.3em}.tale u{font-weight:900;text-decoration-color:#ff5d73;text-decoration-thickness:.12em;text-underline-offset:.14em}.tale em{font-style:normal;font-size:.7em;color:#8a5a70;margin-left:.7em;font-weight:900}.tale .yes{background:var(--sun);outline:0!important}.tale .nope{opacity:.6}
 .over{text-align:center;display:grid;justify-items:center;gap:2vh;padding-top:4vh}.over h1{font-size:3.2em;color:var(--sun)}.over ol{list-style:none;padding:0;width:52vw;display:grid;gap:1vh}.over li{display:flex;gap:1em;align-items:center;background:#0005;border-left:.7vw solid var(--c);border-radius:.5vw;padding:.7vh 1.2vw;text-align:left}.over li b{flex:1;font-weight:900}.over li em,.over li span{font:400 1.1em/1.3 "Titan One",sans-serif}.over li:first-child{background:var(--c);color:#221226;font-size:1.2em}.small{font-size:.75em;color:var(--mut)}
 
+/* Porch Light Panic: the garden fills the screen */
+.mz{position:absolute;inset:0;overflow:hidden;background:#16261f}.mz canvas{width:100%;height:100%;display:block}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:1.4vw}.sides section{background:#0004;border-radius:.6vw;padding:2.4vh 1.6vw;display:grid;grid-template-columns:auto 1fr;gap:.4em 1.2em;align-items:center}.sides canvas{width:6.4em;height:6.4em;grid-row:1/3}.sides h1{font-size:1.5em}.sides p{font-size:.85em}.sides .who{grid-column:1/-1;font-size:.95em}
+
 /* ---- phone ---- */
 #phone{max-width:520px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
 #phone header{display:flex;justify-content:space-between;background:var(--c);color:#221226;padding:10px 18px;font-weight:900;font-size:18px}
@@ -72,6 +76,7 @@ input{width:100%;min-height:54px;border-radius:12px;border:2px solid #ffffff55;b
 #code{font:400 44px/1 "Titan One",sans-serif;letter-spacing:.18em;text-transform:uppercase;text-align:center;min-height:82px}
 .inp{display:grid;gap:10px}
 .buzz{height:44dvh;min-height:220px;border:0;border-radius:28px;background:var(--sun);color:#2a1730;font:400 52px/1 "Titan One",sans-serif;box-shadow:inset 0 -14px 0 #0000002b;touch-action:manipulation;user-select:none}.buzz:disabled{background:#ffffff24;color:var(--mut);font-size:34px;box-shadow:none}
+.steer{position:relative;height:46dvh;min-height:220px;border-radius:28px;background:#ffffff14;border:2px solid #ffffff3d;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;place-items:center;cursor:pointer}.steer span{color:var(--mut);font-weight:800;pointer-events:none}.steer svg{position:absolute;width:64px;fill:#ffffff66;pointer-events:none}.steer .d0{top:12px;left:calc(50% - 32px)}.steer .d1{right:14px;top:calc(50% - 32px)}.steer .d2{bottom:12px;left:calc(50% - 32px)}.steer .d3{left:14px;top:calc(50% - 32px)}.steer[data-d="0"] .d0,.steer[data-d="1"] .d1,.steer[data-d="2"] .d2,.steer[data-d="3"] .d3{fill:var(--sun)}
 details{border-top:1px solid var(--line);padding-top:6px;display:grid;gap:10px}summary{min-height:44px;display:flex;align-items:center;font-weight:800;color:var(--mut);cursor:pointer}details>*{margin-bottom:10px}
 #phone footer{padding:8px 18px 24px}.lnk{background:none;border:0;color:var(--mut);min-height:44px;text-decoration:underline;padding:0}
 
@@ -107,7 +112,7 @@ details{border-top:1px solid var(--line);padding-top:6px;display:grid;gap:10px}s
 .solo{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
 .solo #stage{flex:none;max-height:46dvh;overflow:auto;background:linear-gradient(color-mix(in srgb,var(--box,transparent) 62%,var(--bg)),var(--deep))}
 .solo:not([data-game=""]) #stage{height:46dvh}
-.solo #tv{padding:14px 16px}
+.solo #tv{padding:14px 16px}.solo #stage{position:relative}.solo .steer{height:30dvh;min-height:150px}.solo .sides canvas{width:3.4em;height:3.4em}.solo .sides section{padding:8px 10px;border-radius:8px}
 .solo #split{flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 18px;background:#0f0713;color:var(--mut);font-size:14px;font-weight:800}
 .solo #split a{color:var(--mut);padding:10px 0}
 .solo #phone{flex:1;width:100%;min-height:0;overflow:auto}

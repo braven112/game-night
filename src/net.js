@@ -15,24 +15,72 @@ const NET=(()=>{
     }finally{clearTimeout(t)}
   };
   const wake=fn=>document.addEventListener('visibilitychange',()=>document.hidden||fn());
+  /* ---- a direct phone-to-TV link, for games where a third of a second matters. The first hellos go through the room
+     (in pieces, because a phone's note is small), then steering skips the server. If the two can't reach each other,
+     the same presses go through the room instead, only slower. ---- */
+  const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'}]},RTC=window.RTCPeerConnection;
+  const gathered=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();setTimeout(r,1500);pc.onicegatheringstatechange=()=>pc.iceGatheringState==='complete'&&r()});
+  function tvLinks(onMsg,known,onLink){
+    const L={};
+    return {
+      open:id=>L[id]?.dc?.readyState==='open',
+      hello:id=>L[id]?.hello&&L[id].dc?.readyState!=='open'?L[id].hello:undefined,
+      say(id,o){try{if(this.open(id))L[id].dc.send(JSON.stringify(o))}catch(e){}},
+      async part(from,{id,i,of,s}){
+        if(!RTC||!known(from)||typeof s!=='string'||!(of>0&&of<=16)||!(i>=0&&i<of))return;
+        let l=L[from];if(l?.id!==id){l?.pc?.close();l=L[from]={id,s:[]}}
+        l.s[i]=s;if(l.pc||l.s.filter(x=>x!==undefined).length<of)return;
+        const pc=l.pc=new RTC(ICE);
+        pc.ondatachannel=e=>{l.dc=e.channel;l.dc.onopen=l.dc.onclose=onLink;l.dc.onmessage=e=>{if(typeof e.data!=='string'||e.data.length>600)return;let m;try{m=JSON.parse(e.data)}catch(x){return}onMsg(from,m)}};
+        try{await pc.setRemoteDescription({type:'offer',sdp:l.s.join('')});await pc.setLocalDescription();await gathered(pc);l.hello={id,sdp:pc.localDescription.sdp};onLink()}catch(e){pc.close()}
+      }
+    };
+  }
+  function phoneLink(send){
+    let pc,dc,id,tries=0,late=null,busy=false,answered=false;
+    const end=()=>{pc?.close();pc=dc=null};
+    async function begin(){
+      if(!RTC||pc||tries>=3)return;tries++;answered=false;
+      const my=pc=new RTC(ICE),mine=id=hex().slice(0,8);dc=pc.createDataChannel('steer',{ordered:false,maxRetransmits:0});
+      const lost=()=>{if(pc===my)end()};
+      dc.onopen=()=>{tries=0};dc.onclose=lost;dc.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.buzz)navigator.vibrate?.(m.buzz)}catch(x){}};
+      pc.onconnectionstatechange=()=>my.connectionState==='failed'&&lost();
+      setTimeout(()=>{if(pc===my&&dc?.readyState!=='open')end()},15000);
+      try{await my.setLocalDescription();await gathered(my);const s=my.localDescription.sdp,of=Math.ceil(s.length/400);
+        for(let i=0;i<of;i++)await send({a:'rtc',id:mine,i,of,s:s.slice(i*400,i*400+400)})}catch(e){lost()}
+    }
+    return {
+      tend(pad){if(!pad?.live){if(pc)end();tries=0;return}
+        if(pad.rtc&&pad.rtc.id===id&&pc&&!answered){answered=true;pc.setRemoteDescription({type:'answer',sdp:pad.rtc.sdp}).catch(end)}
+        else begin()},
+      // presses can be lost or arrive out of order on either path, so each has a number and the link says it three times
+      steer(m){
+        if(dc?.readyState==='open'){const j=JSON.stringify(m),c=dc,say=()=>{try{c.send(j)}catch(e){}};say();setTimeout(say,35);setTimeout(say,90);return}
+        late=m;if(busy)return;busy=true;
+        (async()=>{while(late){const x=late;late=null;try{await send(x)}catch(e){}}busy=false})();
+      }
+    };
+  }
   const web={
-    async tv({code,key,onMsg,onErr}){
+    async tv({code,key,onMsg,onErr,known,onLink}){
       await call({op:'open',code,key});
+      const links=tvLinks(onMsg,known,onLink);
       let pend={},busy=false,beat=Date.now(),fast=()=>1000,t;
       const flush=async()=>{if(busy||(!Object.keys(pend).length&&Date.now()-beat<8000))return;busy=true;const pads=pend;pend={};
         try{await call({op:'push',code,key,pads});beat=Date.now();onErr(null)}catch(e){pend={...pads,...pend};onErr(e);await new Promise(r=>setTimeout(r,800))}busy=false;if(Object.keys(pend).length)flush()};
-      const pull=async()=>{clearTimeout(t);try{(await call({op:'pull',code,key})).msgs.forEach(m=>{try{onMsg(m.from,m.m)}catch(e){setTimeout(()=>{throw e})}})}catch(e){onErr(e)}flush();t=setTimeout(pull,fast())};
+      const pull=async()=>{clearTimeout(t);try{(await call({op:'pull',code,key})).msgs.forEach(m=>{try{m.m?.a==='rtc'?links.part(m.from,m.m):onMsg(m.from,m.m)}catch(e){setTimeout(()=>{throw e})}})}catch(e){onErr(e)}flush();t=setTimeout(pull,fast())};
       pull();wake(pull);
-      return {pad(id,n,pad){pend[id]={n,pad};queueMicrotask(flush)},pace(f){fast=f}};
+      return {pad(id,n,pad){pend[id]={n,pad};queueMicrotask(flush)},pace(f){fast=f},linked:links.open,hello:links.hello,buzz:(id,ms)=>links.say(id,{buzz:ms})};
     },
     async phone({code,key,onPad,onTv}){
-      let n=-1,t,seq=0,last=Date.now();
+      let n=-1,t,seq=0,last=Date.now(),now_=null;
+      const link=phoneLink(m=>call({op:'send',code,key,m}));
       const poll=async()=>{clearTimeout(t);const my=++seq;let ms=Date.now()-last>9e5?6000:1000;
-        try{const j=await call({op:'poll',code,key,n});if(my!==seq)return;onTv(j.tv);if(j.n!==n){n=j.n;last=Date.now();onPad(j.pad||null)}else if(n===0)onPad(null)}
+        try{const j=await call({op:'poll',code,key,n});if(my!==seq)return;onTv(j.tv);if(j.n!==n){n=j.n;last=Date.now();now_=j.pad||null;onPad(now_)}else if(n===0)onPad(null);link.tend(now_)}
         catch(e){if(my!==seq)return;onTv(false,e);ms=2500}
         t=setTimeout(poll,ms)};
       await call({op:'poll',code,key,n:0});poll();wake(poll);
-      return {async send(m){await call({op:'send',code,key,m});last=Date.now();clearTimeout(t);t=setTimeout(poll,350)}};
+      return {async send(m){await call({op:'send',code,key,m});last=Date.now();clearTimeout(t);t=setTimeout(poll,350)},steer:link.steer};
     }
   };
   const inClaude={
@@ -55,7 +103,7 @@ const NET=(()=>{
   // one-phone mode: the TV and the controller are the same page, so nothing leaves it
   const pads={};let toTV,mine;
   const solo={
-    async tv({onMsg}){toTV=onMsg;return {pad(id,n,pad){pads[id]=pad;if(mine?.key===id)mine.onPad(pad)},pace(){}}},
+    async tv({onMsg}){toTV=onMsg;return {pad(id,n,pad){pads[id]=pad;if(mine?.key===id)mine.onPad(pad)},pace(){},buzz(id,ms){if(mine?.key===id)navigator.vibrate?.(ms)}}},
     async phone({key,onPad,onTv}){mine={key,onPad};onTv(true);onPad(pads[key]||null);
       return {async send(m){await null;try{toTV(key,m)}catch(e){setTimeout(()=>{throw e})}}}}
   };

@@ -10,12 +10,17 @@ Party games for the TV. The TV shows the game; everyone scans a code and plays f
 | Fastest Finger: multiple choice against the clock | `src/games/4-fast.js` |
 | Big Bluff: write a fake, spot the truth | `src/games/5-bluff.js` |
 | Worst Answer Wins (adults only): fill in the blank, a judge picks | `src/games/6-worst.js` |
+| Porch Light Panic: raccoons and gnomes chase through a hedge maze | `src/games/7-hedge.js` |
 
 ## How it fits together
 
 - The TV page runs the game (`src/engine.js`). Phones only draw the buttons the TV sends them (`src/phone.js`),
   so a new game never needs phone code.
 - `api/room.js` passes notes between them through Redis. `src/net.js` is the page's side of that.
+- A game with `live: true` also opens a direct link from each phone to the TV (WebRTC, in `src/net.js`), so steering skips
+  the server. If a phone can't make that link, its presses go through `api/room.js` as usual. The game gets them in `steer`.
+- Porch Light Panic's maze, movement and computer players are in `src/hedge-world.js`, with no drawing, so
+  `test/hedge.test.js` can play whole games.
 - `android-tv/` is the Google TV app: a full-screen shell around `/tv`. Site changes reach it with no app update.
 
 ## Try it on one phone
@@ -58,4 +63,5 @@ The "Google TV app" workflow builds a debug APK to try on a TV. For Google Play,
 
 ## Run it locally
 
-`npm run build && npm run dev`, then `/tv` in one window and `/` in others. `npm test` checks the phone link.
+`npm run build && npm run dev`, then `/tv` in one window and `/` in others. `npm test` checks the phone link and the
+hedge maze.
