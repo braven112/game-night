@@ -10,18 +10,25 @@ Party games for the TV. The TV shows the game; everyone scans a code and plays f
 | Fastest Finger: multiple choice against the clock | `src/games/4-fast.js` |
 | Big Bluff: write a fake, spot the truth | `src/games/5-bluff.js` |
 | Worst Answer Wins (adults only): fill in the blank, a judge picks | `src/games/6-worst.js` |
+| Porch Light Panic: raccoons and gnomes chase through a hedge maze | `src/games/7-hedge.js` |
 
 ## How it fits together
 
 - The TV page runs the game (`src/engine.js`). Phones only draw the buttons the TV sends them (`src/phone.js`),
   so a new game never needs phone code.
 - `api/room.js` passes notes between them through Redis. `src/net.js` is the page's side of that.
+- A game with `live: true` also opens a direct link from each phone to the TV (WebRTC, in `src/net.js`), so steering skips
+  the server. If a phone can't make that link, its presses go through `api/room.js` as usual. The game gets them in `steer`.
+- Porch Light Panic's maze, movement and computer players are in `src/hedge-world.js`, with no drawing, so
+  `test/hedge.test.js` can play whole games.
+- `src/swipe.js` turns a finger's path into up, right, down or left.
 - `android-tv/` is the Google TV app: a full-screen shell around `/tv`. Site changes reach it with no app update.
 
 ## Try it on one phone
 
 Open the site and choose "Play on just this phone" (or go to `/#solo`). The TV is the top half and your controller is
-the bottom half, with two computer players so every game can start. It runs entirely on the phone, without Redis.
+the bottom half, with two computer players so every game can start. A `live` game fills the phone instead, and swaps between
+the action and the buttons. It runs entirely on the phone, without Redis.
 The computer players (`src/solo.js`) press the same buttons a phone gets, so a new game works there with no extra code
 unless it has a text box; add what they should type to `TYPED`.
 
@@ -58,4 +65,5 @@ The "Google TV app" workflow builds a debug APK to try on a TV. For Google Play,
 
 ## Run it locally
 
-`npm run build && npm run dev`, then `/tv` in one window and `/` in others. `npm test` checks the phone link.
+`npm run build && npm run dev`, then `/tv` in one window and `/` in others. `npm test` checks the phone link and the
+hedge maze.

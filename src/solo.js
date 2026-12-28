@@ -34,6 +34,9 @@ function botsThink(){
   }
 }
 const soloLobby=()=>`<div class="sololobby"><h1>${G.pick?esc(GAMES[G.pick].name):'Game Night'}</h1><p>${G.players.length?'This half is the TV. Your controller is below.':'One phone, both screens. This half is the TV, and your controller is below.'}</p><div class="crew">${G.players.map(p=>`<span style="--c:${p.color}">${esc(p.name)}${p.wins?` <b>${p.wins} win${p.wins>1?'s':''}</b>`:''}</span>`).join('')}</div></div>`;
+/* a live game doesn't split the phone: it fills the screen, and swaps between the action and the buttons as needed.
+   Other games keep the TV above and the controller below */
+function soloView(){const g=GAMES[G.screen==='game'?G.game:G.pick||G.game];return !g?.live?'':G.screen==='game'&&g.action()?'tv':'pad'}
 let soloStep;
 function fitSolo(){
   const pane=$('#stage'),w=$('#tv'),tall=innerWidth<innerHeight;
@@ -44,6 +47,8 @@ async function runSolo(){
   document.body.className='solo';
   const stage=document.createElement('div');stage.id='stage';$('#tv').replaceWith(stage);stage.innerHTML='<div id="tv"></div>';
   stage.insertAdjacentHTML('afterend','<div id="split"><span>Your controller</span><a href="#">Exit one-phone mode</a></div>');
+  stage.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)onMsg(G.host,{a:b.dataset.a,k:G.k})});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&soloView()==='tv')onMsg(G.host,{a:'pause',k:G.k})});
   await runTV();
   setInterval(botsThink,250);
   runPhone('SOLO');

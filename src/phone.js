@@ -24,10 +24,25 @@ async function runPhone(code){
     :b.games?`<div class="games">${b.games.map(g=>btn({a:'!pick',v:g.v,l:g.l,s:g.off||g.s,k:'game',off:0},`style="--b:${g.c}"`)).join('')}</div>`
     :b.i?(acts.push(b.i),`<form class="inp" data-i="${acts.length-1}"><input ${b.i.num?'inputmode="numeric" pattern="[0-9]*"':''} maxlength="${b.i.max||60}" placeholder="${esc(b.i.ph||'')}" aria-label="${esc(b.i.ph||'Answer')}" autocomplete="off" enterkeyhint="send"><button class="b good">${esc(b.i.btn||'Send')}</button></form>`)
     :b.buzz?`<button id="buzz" class="buzz" disabled>Get ready…</button>`
+    :b.steer?`<div id="steer" class="steer" role="application" aria-label="Steer: swipe, tap an arrow, or use the arrow keys">${['M12 5l8 11H4z','M19 12L8 20V4z','M12 19L4 8h16z','M5 12L16 4v16z'].map((d,i)=>`<svg viewBox="0 0 24 24" class="d${i}"><path d="${d}"/></svg>`).join('')}<span>Swipe to turn</span></div>`
     :b.more?`<details data-m="${esc(b.more)}" ${moreOpen[b.more]?'open':''}><summary>${esc(b.more)}</summary>${b.blocks.map(block).join('')}</details>`:'';
+  /* steering: swipe anywhere on the pad without lifting, or tap an arrow. The TV remembers the last way asked for */
+  let turns=Date.now();
+  const turn=(d,again)=>{const el=$('#steer');if(!el)return;(net.steer||net.send)({a:'steer',v:d,q:++turns});if(!again)navigator.vibrate?.(8);el.dataset.d=d};
+  addEventListener('keydown',e=>{const d=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key);if(d>=0&&$('#steer')&&!e.target.closest('input')){e.preventDefault();if(!e.repeat)turn(d)}});
+  function steering(el,taps=true){
+    const read=swipeReader();let id=null,way=null,held; // one finger steers: a new one takes over, and a resting one is ignored
+    el.onpointerdown=e=>{if(e.target.closest('button'))return;id=e.pointerId;way=null;read.start(e.clientX,e.clientY);
+      clearInterval(held);held=setInterval(()=>id===null?clearInterval(held):way!==null&&turn(way,true),500); // a thumb left down keeps asking
+      try{el.setPointerCapture(id)}catch(x){}};
+    el.onpointermove=e=>{if(e.pointerId!==id)return;for(const m of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e]){const d=read.move(m.clientX,m.clientY);if(d!==null)turn(way=d)}};
+    el.onpointerup=e=>{if(e.pointerId!==id)return;id=null;if(read.end()&&taps){const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;turn(Math.abs(x)>Math.abs(y)?(x>0?1:3):(y>0?2:0))}};
+    el.onpointercancel=e=>{if(e.pointerId===id){id=null;read.end()}};
+  }
+  if(SOLO)steering($('#stage'),false); // swipe right on the maze when it fills the phone
   let bz;
   function draw(){
-    const sig=JSON.stringify(pad);if(sig===shown)return;
+    const{rtc,...look}=pad,sig=JSON.stringify(look);if(sig===shown)return;
     // keep what's being typed when only something else on the screen changed
     const typed=[...box.querySelectorAll('.inp input')].map(i=>[i.placeholder,i.value,i===document.activeElement]),sameStep=draw.k===pad.k;shown=sig;draw.k=pad.k;
     acts=[];clearInterval(bz);
@@ -37,6 +52,7 @@ async function runPhone(code){
     box.querySelectorAll('.inp').forEach(f=>f.onsubmit=e=>{e.preventDefault();const i=f.querySelector('input'),v=i.value.trim();if(!v)return;const b=acts[+f.dataset.i];tap(b.a,v,f.querySelector('button'));if(b.a[0]==='!')i.value=''});
     box.querySelectorAll('details').forEach(d=>d.ontoggle=()=>moreOpen[d.dataset.m]=d.open);
     $('#edit').onclick=()=>{shown='';nameForm();editing=true};
+    if($('#steer'))steering($('#steer'));
     const z=pad.blocks.find(b=>b.buzz);
     if(z){const el=$('#buzz');const chk=()=>{const on=NET.now()>=z.buzz;if(on&&el.disabled&&!el.dataset.hit){el.disabled=false;el.textContent='BUZZ!'}};bz=setInterval(chk,30);chk();
       el.onpointerdown=()=>{if(el.disabled)return;el.disabled=true;el.dataset.hit=1;el.textContent='Buzzed!';navigator.vibrate?.(60);send({a:'buzz',at:Math.round(NET.now()),k:pad.k})}}
