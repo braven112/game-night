@@ -40,7 +40,7 @@ game('hedge',{name:'Porch Light Panic',tag:'Raccoons raid the garden. Gnomes giv
     if(!e)return[txt("You're in from the next round",'big')];
     if(s.ph==='play'&&s.paused)return[txt('Paused','big'),txt(`Garden ${s.w.level}, ${e.pts} points`,'mut'),btns([B('resume','Keep playing','good')],'col')];
     if(s.ph==='play')return[txt(r?'You are a raccoon. Run!':'You are a gnome. Get them!','big'),{steer:1}];
-    if(s.ph==='intro')return[txt(r?"You're a raccoon":"You're a gnome",'big'),txt(r?'Grab every berry and dodge the gnomes. A porch light turns them to stone, so you can knock them over.':'Catch the raccoons. When the porch light comes on you turn to stone, so keep your distance.','q'),txt('Swipe the way you want to go, a little before each turn. The openings on the sides lead to the other side.','mut'),...next(SOLO?'Start':'Start now')];
+    if(s.ph==='intro')return[txt(r?"You're a raccoon":"You're a gnome",'big'),txt(r?'Grab every berry and dodge the gnomes. A porch light turns them to stone, so you can knock them over.':'Catch the raccoons. When the porch light comes on you turn to stone, so keep your distance. While you flicker you can\'t catch anyone yet.','q'),txt('Swipe the way you want to go, a little before each turn. The openings on the sides lead to the other side.','mut'),...next(SOLO?'Start':'Start now')];
     return[txt(`+${e.pts}`,'big'),txt(r?`You reached garden ${s.w.level}`:`${e.n} catch${e.n===1?'':'es'}`,'ans'),...next('Next')]}
 });
 const hedgeName=e=>by(e.id)?.name||(e.role==='r'?'Rascal':'Garden gnome'),hedgeColor=e=>by(e.id)?.color||HSPARE[e.role];
@@ -148,7 +148,7 @@ function hedgeDraw(cv,w,s){
   const twice=(x,f)=>{f(x);if(x<ox+S*.5)f(x+S*w.n);else if(x>ox+S*(w.n-.5))f(x-S*w.n)};
   seen.forEach((e,i)=>twice(P_[i][0],x=>{const y=P_[i][1],r=S*.3;c.fillStyle='#0004';c.beginPath();c.ellipse(x,y+r*.95,r*.8,r*.22,0,0,TAU);c.fill();
     if(e.role==='r'){if(e.safe>0&&Math.floor(t*10)%2)c.globalAlpha=.45;hedgeRaccoon(c,x,y,r,hedgeColor(e),e.face,e.d===null?0:t+i);c.globalAlpha=1}
-    else{const shake=w.stone>0&&w.stone<1?Math.sin(t*50)*S*.02:0;hedgeGnome(c,x+shake,y+r*.1,r,hedgeColor(e),e.face,e.d===null?0:t+i,w.stone>0)}}));c.restore();
+    else{const shake=w.stone>0&&w.stone<1?Math.sin(t*50)*S*.02:0;if(e.safe>0)c.globalAlpha=Math.floor(t*8)%2?.35:.6;hedgeGnome(c,x+shake,y+r*.1,r,hedgeColor(e),e.face,e.d===null?0:t+i,w.stone>0);c.globalAlpha=1}}));c.restore();
   seen.forEach((e,i)=>{if(by(e.id)){const[x,y]=P_[i];label(e,x,y+S*.44);
     // an arrow shows the turn that was heard and is waiting for its corner
     if(!e.ai&&e.want!==null&&e.want!==e.d){c.save();c.translate(x,y);c.rotate(e.want*Math.PI/2);c.fillStyle='#fff6ea';c.strokeStyle='#221226';c.lineWidth=S*.05;c.lineJoin='round';c.beginPath();c.moveTo(0,-S*.62);c.lineTo(S*.15,-S*.42);c.lineTo(-S*.15,-S*.42);c.closePath();c.stroke();c.fill();c.restore()}}});

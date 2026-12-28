@@ -3,7 +3,7 @@
    A runner (role 'r', a raccoon) or chaser (role 'g', a gnome) is at spot `at`, `p` of the way (0 to 1) toward direction `d`. */
 const HEDGE=(()=>{
   const DX=[0,1,0,-1],DY=[-1,0,1,0],opp=d=>(d+2)%4;
-  const SPEED=2.4,PEAR=30,BERRY=10,CATCH=150,ASSIST=50,TOPPLE=30,CLEAR=100,LAMP_BACK=12,BACK=3,SAFE=1.6,KEEP=1.6; // KEEP: seconds a turn is remembered while looking for a corner
+  const SPEED=2.4,PEAR=30,BERRY=10,CATCH=150,ASSIST=50,TOPPLE=30,CLEAR=100,LAMP_BACK=12,BACK=3,SAFE=1.6,GNOME_BACK=7,GRACE=2.5,KEEP=1.6; // KEEP: seconds a turn is remembered while looking for a corner
   /* the spot next door. Side openings lead off one edge and back in at the other, so left and right wrap around */
   const go=(w,i,d)=>{const x=i%w.n;return i-x+(x+DX[d]+w.n)%w.n+DY[d]*w.n};
   const can=(w,i,d)=>!!(w.open[i]&1<<d);
@@ -61,7 +61,7 @@ const HEDGE=(()=>{
     let g=0;const taken=[];
     w.who=who.map(x=>{let at;if(x.role==='g')at=near[g++%near.length];else{const T=far(w,[w.home,...taken]);at=T.indexOf(Math.max(...T));taken.push(at)}
       const lives=x.role==='r'?x.lives??3:0,gone=x.role==='r'&&lives<1;
-      return {id:x.id,role:x.role,ai:!!x.ai,lives,at,d:null,p:0,want:null,v:x.role==='g'?chaserSpeed(gn,who.length-gn,level):SPEED,pts:x.pts||0,n:x.n||0,out:gone?1e9:0,safe:x.role==='r'?SAFE:0,keep:0,face:x.role==='r'?1:3}});
+      return {id:x.id,role:x.role,ai:!!x.ai,lives,at,d:null,p:0,want:null,v:x.role==='g'?chaserSpeed(gn,who.length-gn,level):SPEED,pts:x.pts||0,n:x.n||0,out:gone?1e9:0,safe:x.role==='r'?SAFE:GRACE,keep:0,face:x.role==='r'?1:3}});
     // porch lights sit far apart. There are always some: when the last is used, another comes on a little later
     w.lamps=[];const start=[w.home,...taken];for(let k=level<4?3:2;k--;){const T=far(w,[...start,...w.lamps]);w.lamps.push(T.indexOf(Math.max(...T)))}
     let free=w.open.map((_,i)=>i).filter(i=>i!==w.home&&!w.lamps.includes(i)&&!taken.includes(i));
@@ -129,7 +129,7 @@ const HEDGE=(()=>{
     w.t+=dt;w.stone=Math.max(0,w.stone-dt);
     for(const e of w.who){
       if(e.out>0){e.out-=dt;if(e.out<=0){e.out=0;
-        if(e.role==='g')e.at=w.home;
+        if(e.role==='g'){e.at=w.home;e.safe=GRACE} // just back: can't catch anyone, or be knocked over again, for a moment
         else{const D=far(w,gs.filter(g=>!g.out).map(g=>g.at).concat(w.home)),top=Math.max(...D);e.at=any(D.map((v,i)=>[v,i]).filter(x=>x[0]>=top-1).map(x=>x[1]),r);e.safe=SAFE}}
         continue}
       e.safe=Math.max(0,e.safe-dt);
@@ -143,8 +143,8 @@ const HEDGE=(()=>{
     if(w.lampAt!==null&&w.t>=w.lampAt){const D=far(w,rs.map(e=>e.at)),top=Math.max(...D);w.lamps.push(any(D.map((v,i)=>[v,i]).filter(x=>x[0]>=top-1).map(x=>x[1]),r));w.lampAt=null}
     if(!berries(w)){w.won=true;rs.forEach(e=>{if(e.lives>0)e.pts+=CLEAR});ev.push({e:'clear'});return ev}
     for(const e of rs)for(const g of gs){
-      if(e.out||g.out)continue;const a=pos(w,e),b=pos(w,g);if(apart(w,a,b)>.5)continue;
-      if(w.stone>0){e.pts+=TOPPLE;sendOff(g,BACK);ev.push({e:'topple',id:e.id,by:g.id})}
+      if(e.out||g.out||g.safe)continue;const a=pos(w,e),b=pos(w,g);if(apart(w,a,b)>.5)continue;
+      if(w.stone>0){e.pts+=TOPPLE;sendOff(g,GNOME_BACK);ev.push({e:'topple',id:e.id,by:g.id})}
       else if(!e.safe){g.pts+=CATCH;g.n++;e.n++;
         gs.forEach(h=>{if(h===g||h.out)return;const c=pos(w,h);if(apart(w,a,c)<2.2)h.pts+=ASSIST});
         ev.push({e:'caught',id:e.id,by:g.id,x:a[0],y:a[1]});sendOff(e,--e.lives>0?BACK:1e9)}
@@ -152,5 +152,5 @@ const HEDGE=(()=>{
     if(rs.every(e=>e.lives<1))ev.push({e:'end'});
     return ev;
   }
-  return {maze,across,pocket,make,step,steer,pos,plan,far,go,can,chaserSpeed,berries,PTS:{PEAR,BERRY,CATCH,ASSIST,TOPPLE,CLEAR},SPEED};
+  return {maze,across,pocket,make,step,steer,pos,plan,far,go,can,chaserSpeed,berries,GNOME_BACK,GRACE,PTS:{PEAR,BERRY,CATCH,ASSIST,TOPPLE,CLEAR},SPEED};
 })();

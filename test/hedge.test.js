@@ -29,7 +29,7 @@ test('everyone is a raccoon exactly once a lap, and chasers slow down when they 
 });
 const lane=()=>{const w=H.make(7,6,[{id:'a',role:'r'},{id:'b',role:'g'}],1,rng(1));w.fruit=[{at:41}];w.lamps=[41];
   w.open=w.open.map((_,i)=>{const x=i%7,y=Math.floor(i/7);return(y>0?1:0)|(x<6?2:0)|(y<5?4:0)|(x>0?8:0)});
-  const[a,b]=w.who;Object.assign(a,{at:14,safe:0});Object.assign(b,{at:41});return{w,a,b}};
+  const[a,b]=w.who;Object.assign(a,{at:14,safe:0});Object.assign(b,{at:41,safe:0});return{w,a,b}};
 test('a turn asked for early waits for the corner, and one a little late still counts',()=>{
   let{w,a}=lane();H.steer(w,a,1);H.step(w,.2);H.steer(w,a,2);          // early: the next corner also opens down
   for(let i=0;i<25;i++)H.step(w,1/60);assert.equal(a.d,2);assert.equal(a.at%7,1);
@@ -66,6 +66,12 @@ test('gardens get harder, and whole runs end cleanly for 1 to 12 players, even a
         for(const e of w.who){assert.ok(e.at>=0&&e.at<91);if(e.d!==null)assert.ok(H.can(w,e.at,e.d));assert.ok(e.p>=0&&e.p<=1)}}
       assert.ok(!on,`${n} players: garden ${l} never ended`);who=w.who}
     assert.ok(over)}
+});
+test('a knocked-over gnome stays out, then needs a moment before it can catch anyone',()=>{
+  const{w,a,b}=lane();b.at=15;w.stone=2;H.steer(w,a,1);let t=0;const ev=[];while(!b.out)H.step(w,1/60);
+  while(b.out){H.step(w,1/60);t+=1/60}assert.ok(Math.abs(t-H.GNOME_BACK)<.1);assert.equal(b.at,w.home);
+  Object.assign(a,{at:w.home,d:null,p:0,want:null,safe:0});for(let i=0;i<H.GRACE*60-3;i++)ev.push(...H.step(w,1/60));assert.deepEqual(ev,[]);
+  for(let i=0;i<6;i++)ev.push(...H.step(w,1/60));assert.equal(ev[0]?.e,'caught');
 });
 const swipeReader=new Function(fs.readFileSync(new URL('../src/swipe.js',import.meta.url),'utf8')+';return swipeReader')();
 const swipe=pts=>{const r=swipeReader(),out=[];r.start(...pts[0]);pts.slice(1).forEach(p=>{const d=r.move(...p);if(d!==null)out.push(d)});return out};
