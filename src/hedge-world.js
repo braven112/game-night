@@ -47,7 +47,7 @@ const HEDGE=(()=>{
 
   /* chasers slow down a little for each one past two, and more when they outnumber the runners by over two to one.
      Every garden a runner clears makes the next one harder: quicker chasers, a shorter light, sharper computer players */
-  const chaserSpeed=(g,r,level=1)=>SPEED*Math.max(.7,.94-.02*Math.max(0,g-2)-.06*Math.max(0,g/Math.max(1,r)-2)+.035*Math.min(6,level-1));
+  const chaserSpeed=(g,r,level=1)=>SPEED*(Math.max(.52,.74-.02*Math.max(0,g-2)-.06*Math.max(0,g/Math.max(1,r)-2))+.03*Math.min(10,level-1));
   const lightFor=level=>Math.max(2,4.5-.4*(level-1)),slips=level=>Math.max(.04,.24-.04*(level-1));
   /* everyone runs once and chases the rest. With up to five people each runs alone. Even at their slowest, six or
      more chasers smother a lone runner, so bigger groups take turns as three teams. One person alone only runs, and the computer does the chasing */
