@@ -3,7 +3,7 @@
    A runner (role 'r', a raccoon) or chaser (role 'g', a gnome) is at spot `at`, `p` of the way (0 to 1) toward direction `d`. */
 const HEDGE=(()=>{
   const DX=[0,1,0,-1],DY=[-1,0,1,0],opp=d=>(d+2)%4;
-  const SPEED=2.7,PEAR=30,BERRY=10,CATCH=150,ASSIST=50,TOPPLE=30,CLEAR=100,LAMP_BACK=12,BACK=3,SAFE=1.6;
+  const SPEED=2.4,PEAR=30,BERRY=10,CATCH=150,ASSIST=50,TOPPLE=30,CLEAR=100,LAMP_BACK=12,BACK=3,SAFE=1.6,KEEP=1.6; // KEEP: seconds a turn is remembered while looking for a corner
   /* the spot next door. Side openings lead off one edge and back in at the other, so left and right wrap around */
   const go=(w,i,d)=>{const x=i%w.n;return i-x+(x+DX[d]+w.n)%w.n+DY[d]*w.n};
   const can=(w,i,d)=>!!(w.open[i]&1<<d);
@@ -61,7 +61,7 @@ const HEDGE=(()=>{
     let g=0;const taken=[];
     w.who=who.map(x=>{let at;if(x.role==='g')at=near[g++%near.length];else{const T=far(w,[w.home,...taken]);at=T.indexOf(Math.max(...T));taken.push(at)}
       const lives=x.role==='r'?x.lives??3:0,gone=x.role==='r'&&lives<1;
-      return {id:x.id,role:x.role,ai:!!x.ai,lives,at,d:null,p:0,want:null,v:x.role==='g'?chaserSpeed(gn,who.length-gn,level):SPEED,pts:x.pts||0,n:x.n||0,out:gone?1e9:0,safe:x.role==='r'?SAFE:0,face:x.role==='r'?1:3}});
+      return {id:x.id,role:x.role,ai:!!x.ai,lives,at,d:null,p:0,want:null,v:x.role==='g'?chaserSpeed(gn,who.length-gn,level):SPEED,pts:x.pts||0,n:x.n||0,out:gone?1e9:0,safe:x.role==='r'?SAFE:0,keep:0,face:x.role==='r'?1:3}});
     // porch lights sit far apart. There are always some: when the last is used, another comes on a little later
     w.lamps=[];const start=[w.home,...taken];for(let k=level<4?3:2;k--;){const T=far(w,[...start,...w.lamps]);w.lamps.push(T.indexOf(Math.max(...T)))}
     let free=w.open.map((_,i)=>i).filter(i=>i!==w.home&&!w.lamps.includes(i)&&!taken.includes(i));
@@ -76,12 +76,13 @@ const HEDGE=(()=>{
   /* how far apart two places are, counting the way around through the sides */
   const apart=(w,a,b)=>{const x=Math.abs(a[0]-b[0]);return Math.hypot(Math.min(x,w.n-x),a[1]-b[1])};
 
-  /* a thumb is always a little late. A turn that lands just after the corner still counts, more so on a slow link */
+  /* a thumb is always a little late. A turn that lands just after the corner still counts. If the next corner
+     has the same way out it might be meant for that one, so the allowance is smaller */
   function steer(w,e,d,slow){
-    if(!e||e.out||e.ai||![0,1,2,3].includes(d))return;
-    e.want=d;
+    if(!e||e.ai||![0,1,2,3].includes(d))return;
+    e.want=d;e.keep=KEEP;if(e.out)return;
     if(e.d===null||e.p===0||(d-e.d)%2===0||!can(w,e.at,d))return;
-    if(e.p<(can(w,go(w,e.at,e.d),d)?.16:slow?.45:.32)){e.d=d;e.face=d}
+    if(e.p<(can(w,go(w,e.at,e.d),d)?(slow?.4:.28):.5)){e.d=d;e.face=d}
   }
 
   /* ---- computer players. They choose only at a corner, and don't always choose well ---- */
@@ -104,6 +105,7 @@ const HEDGE=(()=>{
 
   function move(w,e,dt,r){
     let left=e.v*dt;
+    if(!e.ai&&e.want!==null&&e.d!==null&&(e.keep-=dt)<=0)e.want=null; // an old swipe doesn't cause a surprise turn later
     if(e.d!==null&&e.p>0&&e.want===opp(e.d)){e.at=go(w,e.at,e.d);e.p=1-e.p;e.d=e.want}
     for(let i=0;i<4&&left>0;i++){
       if(e.d===null||e.p===0){
@@ -113,9 +115,11 @@ const HEDGE=(()=>{
         e.face=e.d;
       }
       const s=Math.min(left,1-e.p);e.p+=s;left-=s;
-      if(e.p>=1-1e-9){e.at=go(w,e.at,e.d);e.p=0;if(!can(w,e.at,e.d))e.d=null}
+      if(e.p>=1-1e-9){e.at=go(w,e.at,e.d);e.p=0;if(!can(w,e.at,e.d))bend(w,e)}
     }
   }
+  /* the path ahead is closed. Where it only bends, a person is carried around it; at a real choice they stop and choose */
+  function bend(w,e){const on=[0,1,2,3].filter(d=>d!==opp(e.d)&&can(w,e.at,d));if(e.want===e.d)e.want=null;e.d=!e.ai&&on.length===1?on[0]:null}
   const sendOff=(e,s)=>{e.out=s;e.d=null;e.want=null;e.p=0};
 
   /* move everything on by dt seconds. Returns what happened, for sounds and buzzes */

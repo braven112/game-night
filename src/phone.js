@@ -28,15 +28,16 @@ async function runPhone(code){
     :b.more?`<details data-m="${esc(b.more)}" ${moreOpen[b.more]?'open':''}><summary>${esc(b.more)}</summary>${b.blocks.map(block).join('')}</details>`:'';
   /* steering: swipe anywhere on the pad without lifting, or tap an arrow. The TV remembers the last way asked for */
   let turns=Date.now();
-  const turn=d=>{const el=$('#steer');if(!el)return;(net.steer||net.send)({a:'steer',v:d,q:++turns});navigator.vibrate?.(8);el.dataset.d=d};
+  const turn=(d,again)=>{const el=$('#steer');if(!el)return;(net.steer||net.send)({a:'steer',v:d,q:++turns});if(!again)navigator.vibrate?.(8);el.dataset.d=d};
   addEventListener('keydown',e=>{const d=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key);if(d>=0&&$('#steer')&&!e.target.closest('input')){e.preventDefault();if(!e.repeat)turn(d)}});
   function steering(el,taps=true){
-    let at=null,last=null,far=16;
-    el.onpointerdown=e=>{if(e.target.closest('button'))return;at=[e.clientX,e.clientY];last=null;try{el.setPointerCapture(e.pointerId)}catch(x){}};
-    el.onpointermove=e=>{if(!at)return;const x=e.clientX-at[0],y=e.clientY-at[1],ax=Math.abs(x),ay=Math.abs(y);if(Math.max(ax,ay)<far)return;
-      const d=ax>ay?(x>0?1:3):(y>0?2:0);at=[e.clientX,e.clientY];if(d!==last)turn(last=d)};
-    el.onpointerup=e=>{if(at&&taps&&last===null){const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;turn(Math.abs(x)>Math.abs(y)?(x>0?1:3):(y>0?2:0))}at=null};
-    el.onpointercancel=()=>at=null;
+    const read=swipeReader();let id=null,way=null,held; // one finger steers: a new one takes over, and a resting one is ignored
+    el.onpointerdown=e=>{if(e.target.closest('button'))return;id=e.pointerId;way=null;read.start(e.clientX,e.clientY);
+      clearInterval(held);held=setInterval(()=>id===null?clearInterval(held):way!==null&&turn(way,true),500); // a thumb left down keeps asking
+      try{el.setPointerCapture(id)}catch(x){}};
+    el.onpointermove=e=>{if(e.pointerId!==id)return;for(const m of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e]){const d=read.move(m.clientX,m.clientY);if(d!==null)turn(way=d)}};
+    el.onpointerup=e=>{if(e.pointerId!==id)return;id=null;if(read.end()&&taps){const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;turn(Math.abs(x)>Math.abs(y)?(x>0?1:3):(y>0?2:0))}};
+    el.onpointercancel=e=>{if(e.pointerId===id){id=null;read.end()}};
   }
   if(SOLO)steering($('#stage'),false); // swipe right on the maze when it fills the phone
   let bz;

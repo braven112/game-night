@@ -21,6 +21,7 @@ Party games for the TV. The TV shows the game; everyone scans a code and plays f
   the server. If a phone can't make that link, its presses go through `api/room.js` as usual. The game gets them in `steer`.
 - Porch Light Panic's maze, movement and computer players are in `src/hedge-world.js`, with no drawing, so
   `test/hedge.test.js` can play whole games.
+- `src/swipe.js` turns a finger's path into up, right, down or left.
 - `android-tv/` is the Google TV app: a full-screen shell around `/tv`. Site changes reach it with no app update.
 
 ## Try it on one phone

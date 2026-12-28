@@ -149,7 +149,9 @@ function hedgeDraw(cv,w,s){
   seen.forEach((e,i)=>twice(P_[i][0],x=>{const y=P_[i][1],r=S*.3;c.fillStyle='#0004';c.beginPath();c.ellipse(x,y+r*.95,r*.8,r*.22,0,0,TAU);c.fill();
     if(e.role==='r'){if(e.safe>0&&Math.floor(t*10)%2)c.globalAlpha=.45;hedgeRaccoon(c,x,y,r,hedgeColor(e),e.face,e.d===null?0:t+i);c.globalAlpha=1}
     else{const shake=w.stone>0&&w.stone<1?Math.sin(t*50)*S*.02:0;hedgeGnome(c,x+shake,y+r*.1,r,hedgeColor(e),e.face,e.d===null?0:t+i,w.stone>0)}}));c.restore();
-  seen.forEach((e,i)=>{if(by(e.id)){const[x,y]=P_[i];label(e,x,y+S*.44)}});
+  seen.forEach((e,i)=>{if(by(e.id)){const[x,y]=P_[i];label(e,x,y+S*.44);
+    // an arrow shows the turn that was heard and is waiting for its corner
+    if(!e.ai&&e.want!==null&&e.want!==e.d){c.save();c.translate(x,y);c.rotate(e.want*Math.PI/2);c.fillStyle='#fff6ea';c.strokeStyle='#221226';c.lineWidth=S*.05;c.lineJoin='round';c.beginPath();c.moveTo(0,-S*.62);c.lineTo(S*.15,-S*.42);c.lineTo(-S*.15,-S*.42);c.closePath();c.stroke();c.fill();c.restore()}}});
 
   // a puff wherever someone was just caught
   hedgeFx=hedgeFx.filter(f=>t-f.t<1.1);
